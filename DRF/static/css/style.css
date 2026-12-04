@@ -52,7 +52,7 @@ button {
 ------------------------------ */
 .desktop {
     display: grid;
-    grid-template-columns: 320px 1fr;
+    grid-template-columns: 1fr 340px;
     gap: 40px;
     padding: 32px;
     background: var(--surface);
@@ -64,11 +64,12 @@ button {
    왼쪽 : ① 이미지 자리
 ------------------------------ */
 .image-box {
+    position: relative;     /* 검출 박스(.bbox)를 이 칸 기준으로 겹쳐 그림 */
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 16 / 9;
     background: var(--figma-gray);
     overflow: hidden;
 }
@@ -204,7 +205,22 @@ button {
 .badge-ng {
     background: var(--ng);
 }
+/* 검출 박스 (F-10) */
+.bbox {
+    position: absolute;
+    border: 2px solid var(--ng);
+}
 
+.bbox span {
+    position: absolute;
+    left: -2px;
+    bottom: 100%;
+    padding: 0 4px;
+    background: var(--ng);
+    color: #ffffff;
+    font-size: 11px;
+    white-space: nowrap;
+}
 /* 내 검사 이력 (F-09) */
 .history-table {
     width: 100%;

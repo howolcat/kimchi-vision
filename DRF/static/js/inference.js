@@ -69,6 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 새 이미지를 불러오면 이전 결과는 지움
         resultBox.innerHTML = `<p class="muted">AI 추론 버튼을 눌러주세요.</p>`;
+        clearBoxes()
         updateInferButton();
     });
 
@@ -111,6 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
         inferBtn.disabled = true;
         inferBtn.textContent = "추론 중...";
         resultBox.innerHTML = `<p class="muted">AI 추론 중입니다...</p>`;
+        clearBoxes();
 
         try {
             const formData = new FormData();
@@ -120,6 +122,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const response = await api.post("/inspections/api/inference/", formData);
 
             renderResult(response.data);
+            drawBoxes(response.data.detections);   // ① 사진 위에 박스 (boxes.js)
         } catch (error) {
             console.error("AI 추론 실패:", error.response?.data || error);
             resultBox.innerHTML = `<p class="error-text">추론 실패: ${getErrorMessage(error)}</p>`;
