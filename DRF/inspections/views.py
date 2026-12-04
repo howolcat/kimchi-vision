@@ -5,10 +5,12 @@ from rest_framework.decorators import api_view, parser_classes, permission_class
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from django.shortcuts import get_object_or_404, render
 
 from ai_gateway.services import AIServerError, analyze_image, load_image   # AI 서버 호출은 통로(ai_gateway)에 맡김
 
-from .serializers import InferenceRequestSerializer
+from .models import InferenceAttempt                          
+from .serializers import AttemptDetailSerializer, AttemptListSerializer, InferenceRequestSerializer
 from .services import record_inference
 
 @ensure_csrf_cookie
@@ -71,3 +73,29 @@ def inference_api(request):
         },
         status=status.HTTP_200_OK,
     )
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def attempt_list_api(request):
+    """
+    [내 검사 목록] F-09
+    GET /inspections/api/attempts/
+
+    - 로그인한 사람 본인의 기록만, 최신순(Meta.ordering) 50개
+    - select_related("result") : 결과를 JOIN 으로 한 번에 가져옴 (N+1 방지)
+    """
+    attempts = InferenceAttempt.objects.filter(user=request.user).select_related("result")[:50]
+    return Response(AttemptListSerializer(attempts, many=True).data)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def attempt_detail_api(request, attempt_id):
+    """
+    [검사 상세] F-09
+    GET /inspections/api/attempts/<attempt_id>/
+
+    - 본인 기록이 아니면 404 (다른 사람 기록이 있다는 사실도 숨김)
+    """
+    attempt = get_object_or_404(InferenceAttempt, id=attempt_id, user=request.user)
+    return Response(AttemptDetailSerializer(attempt).data)
