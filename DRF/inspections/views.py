@@ -1,3 +1,5 @@
+from django.http import FileResponse
+from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -6,6 +8,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from dashboard.models import LakehouseRaw 
 from ai_gateway.services import AIServerError, analyze_image, load_image   # AI 서버 호출은 통로(ai_gateway)에 맡김
 
 from .models import InferenceAttempt                          
@@ -98,3 +101,16 @@ def attempt_detail_api(request, attempt_id):
     """
     attempt = get_object_or_404(InferenceAttempt, id=attempt_id, user=request.user)
     return Response(AttemptDetailSerializer(attempt).data)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def attempt_image_api(request, attempt_id):
+    """
+    [검사 원본 사진] F-10
+    GET /inspections/api/attempts/<attempt_id>/image/
+
+    - 본인 기록만 (아니면 404) → 김치 이미지는 NDA 라서 /media/ 를 통째로 열지 않음
+    - object_uri "media/raw/..." 에서 "media/" 를 떼면 MEDIA_ROOT 기준 경로
+    """
+    raw = get_object_or_404(LakehouseRaw, attempt_id=attempt_id, attempt__user=request.user)
+    return FileResponse(default_storage.open(raw.object_uri.removeprefix("media/")))
