@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from ai_gateway.services import AIServerError, analyze_image, load_image   # AI 서버 호출은 통로(ai_gateway)에 맡김
 
 from .serializers import InferenceRequestSerializer
-
+from .services import record_inference
 
 @ensure_csrf_cookie
 def main_page(request):
@@ -49,15 +49,21 @@ def inference_api(request):
     # AI 서버가 꺼져 있거나 응답이 없으면 503
     try:
         result = analyze_image(image)
-    except AIServerError:
+    except AIServerError as error:
+        # 실패도 기록 (추론 시도 FAILED + 실패 이유)
+        record_inference(request.user, image_file, error_message=str(error))
         return Response(
             {"detail": "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    # 4️⃣ 결과 반환
+    # 4️⃣ 검사 기록 저장 (시도 · 원본 · 결과 · 박스 · 마트)
+    attempt = record_inference(request.user, image_file, result=result)
+
+    # 5️⃣ 결과 반환 (attempt_id : 저장된 추론 시도 번호)
     return Response(
         {
+            "attempt_id": attempt.id,
             "file_name": image_file.name,
             "width": image.width,
             "height": image.height,

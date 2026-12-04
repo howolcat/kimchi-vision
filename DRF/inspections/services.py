@@ -1,0 +1,118 @@
+import hashlib
+from pathlib import Path
+
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.db import transaction
+from django.utils import timezone
+
+from dashboard.models import LakehouseRaw
+from dashboard.services import build_mart
+
+from .models import AIModel, DetectionBox, Device, InferenceAttempt, InferenceResult
+
+
+def save_raw_image(image_file):
+    """
+    [원본 저장] 업로드 이미지 → media/raw/YYYY/MM/DD/해시.확장자
+
+    - 파일 이름을 해시로 지어서, 이름이 같은 다른 사진이 와도 덮어쓰지 않습니다.
+    - 같은 날 똑같은 사진(같은 해시)이 다시 오면 새로 저장하지 않고 기존 파일을 씁니다.
+
+    반환 : (object_uri, file_sha256)
+    """
+
+    # 1️⃣ 파일 내용 읽기 (serializer 검사 때 읽은 위치를 처음으로 되돌림)
+    image_file.seek(0)
+    data = image_file.read()
+
+    # 2️⃣ SHA-256 해시 (16진수 64자)
+    file_sha256 = hashlib.sha256(data).hexdigest()
+
+    # 3️⃣ 저장 경로 : raw/2026/12/04/해시.jpg (날짜는 settings.TIME_ZONE 기준)
+    ext = Path(image_file.name).suffix.lower() or ".jpg"
+    today = timezone.localdate().strftime("%Y/%m/%d")
+    path = f"raw/{today}/{file_sha256}{ext}"
+
+    # 4️⃣ MEDIA_ROOT 아래에 저장 (이미 있으면 건너뜀)
+    if not default_storage.exists(path):
+        default_storage.save(path, ContentFile(data))
+
+    # DB에는 위치만 기록 → media/raw/2026/12/04/해시.jpg
+    object_uri = f"media/{path}"
+    return object_uri, file_sha256
+
+
+def record_inference(user, image_file, result=None, error_message=None):
+    """
+    [검사 기록 저장] 추론 1회 → 시도 · 원본 · 결과 · 박스 · 마트
+
+    - result 가 있으면 성공(SUCCESS), 없으면 실패(FAILED)로 기록
+    - result 모양은 ai_gateway.analyze_image() 의 반환값과 같음
+    - DB 저장은 한 묶음(transaction)이라 중간에 에러가 나면 전부 취소됩니다.
+
+    반환 : 저장된 추론 시도 (InferenceAttempt)
+    """
+
+    # 원본 파일은 DB 묶음 밖에서 먼저 저장 (파일은 transaction 으로 되돌릴 수 없음)
+    object_uri, file_sha256 = save_raw_image(image_file)
+
+    with transaction.atomic():
+        # 1️⃣ 기준 정보 찾기 (settings 의 값과 관리자 페이지에 등록한 값이 같아야 함)
+        device = Device.objects.get(code=settings.UPLOAD_DEVICE_CODE)
+        ai_model = AIModel.objects.get(model_key=settings.AI_MODEL_KEY)
+
+        # 2️⃣ 추론 시도 (성공 · 실패 모두 1줄)
+        attempt = InferenceAttempt.objects.create(
+            user=user,
+            device=device,
+            ai_model=ai_model,
+            file_name=image_file.name,
+            status=InferenceAttempt.Status.SUCCESS if result else InferenceAttempt.Status.FAILED,
+            error_message=error_message,
+        )
+
+        # 3️⃣ 레이크하우스 원본 (이미지는 파일, DB에는 위치 · 해시 · 업로드 정보)
+        LakehouseRaw.objects.create(
+            attempt=attempt,
+            object_uri=object_uri,
+            file_sha256=file_sha256,
+            raw_payload={
+                "file_name": image_file.name,
+                "size": image_file.size,
+                "content_type": image_file.content_type,
+            },
+        )
+
+        # 4️⃣ 성공했을 때만 결과 1줄 + 박스 N줄
+        if result:
+            detections = result["detections"]
+
+            inference_result = InferenceResult.objects.create(
+                attempt=attempt,
+                decision=InferenceResult.Decision.NG if result["is_defect"] else InferenceResult.Decision.OK,
+                # 이물 0개면 AI 는 0.0 을 주지만, DB 기준은 NULL (04 데이터정의서)
+                confidence=result["confidence"] if result["is_defect"] else None,
+                box_count=len(detections),
+                inference_ms=result["inference_ms"],
+            )
+
+            # bbox [x1, y1, x2, y2] → 칸 4개로 나눠서 한 번에 저장
+            DetectionBox.objects.bulk_create([
+                DetectionBox(
+                    result=inference_result,
+                    label=d["label"],
+                    confidence=d["confidence"],
+                    x1=d["bbox"][0],
+                    y1=d["bbox"][1],
+                    x2=d["bbox"][2],
+                    y2=d["bbox"][3],
+                )
+                for d in detections
+            ])
+
+        # 5️⃣ 검사 마트 1줄 (시도 · 결과 · 박스 값을 한 줄로 펼침)
+        build_mart(attempt)
+
+    return attempt
