@@ -45,7 +45,7 @@ class InferenceResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InferenceResult
-        fields = ["decision", "confidence", "box_count", "inference_ms", "boxes"]
+        fields = ["decision", "confidence", "inference_ms", "boxes"]
 
 
 class AttemptListSerializer(serializers.ModelSerializer):
