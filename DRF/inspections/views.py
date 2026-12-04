@@ -15,7 +15,7 @@ from .serializers import InferenceRequestSerializer
 def main_page(request):
     """
     [메인 화면] = 검사 화면 (피그마 Desktop - 1)
-    GET /
+    GET /inspections/
 
     - ensure_csrf_cookie : 화면이 열릴 때 csrftoken 쿠키를 브라우저에 심어줍니다.
     → JS(api.js)가 POST 요청할 때 이 값을 X-CSRFToken 헤더로 보냅니다.
