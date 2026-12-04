@@ -1,6 +1,8 @@
 from collections import Counter
 
-from inspections.models import InferenceAttempt
+from django.db.models import Avg, Count, Q
+from django.db.models.functions import TruncDate 
+from inspections.models import DetectionBox, InferenceAttempt, InferenceResult
 
 from .models import InspectionMart
 
@@ -45,3 +47,42 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
         },
     )
     return mart
+
+def get_stats():
+    """
+    [관리자 통계] F-13 ~ F-15 (05 KPI정의서 기준)
+
+    - summary : 전체 검사 수, 불량 판정률, 작업 실패율, 평균 추론 시간
+    - daily   : 한국 날짜별 전체 · OK · NG · 실패 (settings.TIME_ZONE = Asia/Seoul)
+    - labels  : 이물 종류별 검출 수 (상세 결과를 label 로 GROUP BY)
+    - 분모가 0 이면 비율은 None (화면에서 N/A)
+    """
+
+    marts = InspectionMart.objects.all()
+
+    # 요약 · 일별에서 똑같이 쓰는 건수 계산
+    counts = {
+        "total": Count("id"),
+        "ok": Count("id", filter=Q(decision=InferenceResult.Decision.OK)),
+        "ng": Count("id", filter=Q(decision=InferenceResult.Decision.NG)),
+        "failed": Count("id", filter=Q(status=InferenceAttempt.Status.FAILED)),
+    }
+
+    # 1️⃣ 요약 (F-14) : SQL 한 번으로 건수 + 평균 (Avg 는 실패 건 NULL 을 자동으로 뺌)
+    s = marts.aggregate(**counts, avg_ms=Avg("inference_ms"))
+    judged = s["ok"] + s["ng"]      # 불량률 분모 : 판정이 난 건수
+
+    summary = {
+        "total": s["total"],
+        "ng_rate": round(s["ng"] / judged * 100, 2) if judged else None,
+        "fail_rate": round(s["failed"] / s["total"] * 100, 2) if s["total"] else None,
+        "avg_inference_ms": round(s["avg_ms"], 1) if s["avg_ms"] is not None else None,
+    }
+
+    # 2️⃣ 일별 (F-13) : 날짜로 자르고 → 묶고 → 날짜마다 건수 (최신 날짜 먼저)
+    daily = marts.annotate(day=TruncDate("requested_at")).values("day").annotate(**counts).order_by("-day")
+
+    # 3️⃣ 이물 종류별 (F-15) : DB 가 바로 세서 빠름
+    labels = DetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count")
+
+    return {"summary": summary, "daily": list(daily), "labels": list(labels)}

@@ -235,11 +235,11 @@ button {
     text-align: left;
 }
 
-.history-table tbody tr {
+.history-table tbody tr[data-id] {
     cursor: pointer;
 }
 
-.history-table tbody tr:hover {
+.history-table tbody tr[data-id]:hover {
     background: #eef2f8;
 }
 

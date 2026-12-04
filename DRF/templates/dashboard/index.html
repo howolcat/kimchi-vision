@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}관리자 통계{% endblock %}
+
+{% block content %}
+<!-- F-14 요약 -->
+<section class="result-box">
+    <h2>관리자 통계</h2>
+    <div id="summaryBox">
+        <p class="muted">불러오는 중...</p>
+    </div>
+</section>
+
+<!-- F-13 일별 검사 현황 -->
+<section class="result-box">
+    <h2>일별 검사 현황</h2>
+    <div id="dailyBox"></div>
+</section>
+
+<!-- F-15 이물 종류별 -->
+<section class="result-box">
+    <h2>이물 종류별 검출 수</h2>
+    <div id="labelBox"></div>
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}
