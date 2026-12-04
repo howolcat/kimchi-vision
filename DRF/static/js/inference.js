@@ -101,6 +101,17 @@ document.addEventListener("DOMContentLoaded", function () {
     // POST /inspections/api/inference/
     // ------------------------------
     inferBtn.addEventListener("click", async function () {
+        const file = imageInput.files[0];
+
+        if (!file) {
+            alert("파일 불러오기로 이미지를 먼저 선택해주세요.");
+            return;
+        }
+
+        inferBtn.disabled = true;
+        inferBtn.textContent = "추론 중...";
+        resultBox.innerHTML = `<p class="muted">AI 추론 중입니다...</p>`;
+
         try {
             const formData = new FormData();
             formData.append("image", file);
@@ -115,6 +126,9 @@ document.addEventListener("DOMContentLoaded", function () {
         } finally {
             inferBtn.textContent = "AI 추론";
             updateInferButton();
-        }                               
+
+            // 검사 이력(history.js)에 알림 → 목록 새로고침
+            document.dispatchEvent(new CustomEvent("inference:done"));
+        }
     });
 });
