@@ -74,3 +74,12 @@ function notifyAuthChanged(isAuthenticated, username = "") {
 window.api = api;
 window.getErrorMessage = getErrorMessage;
 window.notifyAuthChanged = notifyAuthChanged;
+
+// ------------------------------
+// 0~1 값을 % 로 표시
+// 예: toPercent(0.9375) → "93.8%"
+// (inference.js, history.js 에서 같이 사용)
+// ------------------------------
+function toPercent(value) {
+    return `${(Number(value || 0) * 100).toFixed(1)}%`;
+}

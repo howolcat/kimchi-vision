@@ -59,9 +59,21 @@
     </div>
 
 </section>
+
+<!-- ==================== 아래 : 내 검사 이력 (F-09) ==================== -->
+<section class="result-box">
+    <h2>내 검사 이력</h2>
+    <div id="historyBox">
+        <p class="muted">로그인 후 검사 이력을 볼 수 있습니다.</p>
+    </div>
+    <!-- 목록에서 한 줄을 누르면 상세가 여기에 표시 -->
+    <div id="historyDetail"></div>
+</section>
+
 {% endblock %}
 
 {% block script %}
 <script src="{% static 'js/auth.js' %}"></script>
 <script src="{% static 'js/inference.js' %}"></script>
+<script src="{% static 'js/history.js' %}"></script>
 {% endblock %}
