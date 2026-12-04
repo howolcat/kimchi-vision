@@ -156,3 +156,15 @@ REST_FRAMEWORK = {
 # AI 서버(FastAPI) 주소
 AI_SERVER_URL = "http://127.0.0.1:8001"
 AI_SERVER_TIMEOUT = 30   # 초
+
+# 추론 시도에 연결할 AI 모델
+# → 관리자 페이지 AIModel.model_key, AI/app/config.py 의 MODEL_NAME 과 글자가 같아야 함
+AI_MODEL_KEY = "kimchi-yolo11-exp001"
+
+# 웹 업로드로 들어온 검사에 연결할 장치 (관리자 페이지 Device.code)
+UPLOAD_DEVICE_CODE = "upload"
+
+# 업로드 원본 이미지 저장 위치 → media/raw/날짜/해시.jpg
+# (media/ 는 .gitignore 에 있어서 저장소에 올라가지 않음)
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
