@@ -55,6 +55,51 @@ api.interceptors.request.use(function (config) {
 });
 
 // ------------------------------
+// 응답 인터셉터
+// Access Token 이 만료돼서 401 이 오면
+// Refresh Token 으로 새 Access Token 을 받고 → 원래 요청을 1번만 다시 보냄
+// ------------------------------
+api.interceptors.response.use(
+    function (response) {
+        return response;  // 성공한 응답은 그대로 통과
+    },
+    async function (error) {
+        const config = error.config;
+        const refresh = localStorage.getItem("refresh_token");
+
+        // 그대로 실패 처리하는 경우
+        // - 401 이 아님 (403 권한 없음, 503 AI 서버 오류 등은 토큰 문제가 아님)
+        // - 이미 1번 다시 보낸 요청 (_retry) → 무한 반복 방지
+        // - Refresh Token 이 없음
+        // - 토큰 발급 · 재발급 요청 자체 (로그인 실패 401 은 재발급 대상이 아님)
+        if (
+            error.response?.status !== 401 ||
+            config._retry ||
+            !refresh ||
+            config.url.includes("/api/token/")
+        ) {
+            return Promise.reject(error);
+        }
+
+        config._retry = true;  // 이 요청은 1번 다시 보냈다는 표시
+
+        try {
+            // api 가 아닌 axios 로 보냄 → 이 인터셉터를 다시 타지 않음
+            const response = await axios.post("/accounts/api/token/refresh/", { refresh });
+            localStorage.setItem("access_token", response.data.access);
+
+            // 원래 요청을 다시 보냄 (요청 인터셉터가 새 Access Token 을 헤더에 넣음)
+            return api(config);
+        } catch (refreshError) {
+            // Refresh Token 도 만료 · 잘못됨 → 다시 로그인해야 함
+            clearTokens();
+            location.replace("/accounts/login/");
+            return Promise.reject(error);
+        }
+    }
+);
+
+// ------------------------------
 // 에러 응답에서 사람이 읽을 메시지 꺼내기
 // 예: {"username": ["이미 사용 중인 아이디입니다."]} → "이미 사용 중인 아이디입니다."
 // ------------------------------
