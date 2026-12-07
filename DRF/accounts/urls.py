@@ -4,6 +4,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from . import views
 
 urlpatterns = [
+     # 화면
+    path("login/", views.login_page, name="login-page"),        # GET 로그인 화면
+    path("signup/", views.signup_page, name="signup-page"),     # GET 회원가입 화면
+     # API
     path("api/signup/", views.signup_api, name="signup-api"),   # POST 회원가입
     path("api/login/", views.login_api, name="login-api"),      # POST 로그인
     path("api/logout/", views.logout_api, name="logout-api"),   # POST 로그아웃
