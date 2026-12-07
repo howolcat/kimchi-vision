@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}회원가입{% endblock %}
+
+{% block content %}
+<!-- 회원가입 화면 : 성공(201)하면 로그인 화면으로 이동 -->
+<section class="result-box auth-page">
+    <h2>회원가입</h2>
+
+    <div class="auth-box">
+        <input type="text" id="username" placeholder="ID" autocomplete="username">
+        <input type="password" id="password" placeholder="PW (4자 이상)" autocomplete="new-password">
+
+        <div class="button-row">
+            <button type="button" id="signupBtn" class="btn btn-primary">회원가입</button>
+        </div>
+    </div>
+
+    <p class="hint">이미 계정이 있으신가요? <a href="{% url 'login-page' %}">로그인</a></p>
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/signup.js' %}"></script>
+{% endblock %}

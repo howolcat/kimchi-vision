@@ -27,23 +27,10 @@
         <p id="inferHint" class="hint">로그인 후 AI 추론을 사용할 수 있습니다.</p>
     </div>
 
-    <!-- ==================== 오른쪽 : 로그인 + 결과 ==================== -->
+       <!-- ==================== 오른쪽 : 사용자 + 결과 ==================== -->
     <div class="right-area">
 
-        <!-- ③ ④ 로그인 전 : ID / PW 입력 -->
-        <div id="loginBox" class="auth-box">
-            <input type="text" id="username" placeholder="ID" autocomplete="username">
-            <input type="password" id="password" placeholder="PW" autocomplete="current-password">
-
-            <div class="button-row">
-                <!-- ③ 회원가입 -->
-                <button type="button" id="signupBtn" class="btn btn-small">회원가입</button>
-                <!-- ④ 로그인 -->
-                <button type="button" id="loginBtn" class="btn btn-small btn-primary">로그인</button>
-            </div>
-        </div>
-
-        <!-- 로그인 후 : 사용자 정보 + 로그아웃 -->
+        <!-- 사용자 정보 + 로그아웃 (auth.js 가 로그인 확인 후 표시) -->
         <div id="userBox" class="auth-box" style="display: none;">
             <p><strong id="userName"></strong> 님 로그인 중</p>
             <button type="button" id="logoutBtn" class="btn btn-small">로그아웃</button>

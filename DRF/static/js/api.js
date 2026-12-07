@@ -1,4 +1,13 @@
 // ------------------------------
+// 브라우저에 저장한 JWT 지우기 (로그아웃 · 만료된 토큰)
+// (login.js, auth.js 에서 같이 사용)
+// ------------------------------
+function clearTokens() {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+}
+
+// ------------------------------
 // 쿠키 값 읽기
 // 예: getCookie("csrftoken")
 // ------------------------------

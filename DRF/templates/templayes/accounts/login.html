@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}로그인{% endblock %}
+
+{% block content %}
+<!-- 로그인 화면 : 성공하면 JWT 저장 → 추론 화면(/inspections/) 으로 이동 -->
+<section class="result-box auth-page">
+    <h2>로그인</h2>
+
+    <div class="auth-box">
+        <input type="text" id="username" placeholder="ID" autocomplete="username">
+        <input type="password" id="password" placeholder="PW" autocomplete="current-password">
+
+        <div class="button-row">
+            <button type="button" id="loginBtn" class="btn btn-primary">로그인</button>
+        </div>
+    </div>
+
+    <p class="hint">계정이 없으신가요? <a href="{% url 'signup-page' %}">회원가입</a></p>
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/login.js' %}"></script>
+{% endblock %}
