@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -146,11 +147,21 @@ AUTH_USER_MODEL = 'accounts.User'
 # - 5번 JWT 단계에서 JWTAuthentication 으로 교체 예정
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        # JWT : 요청 헤더 Authorization: Bearer <access> 를 검증 → request.user
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # 세션 : 화면이 JWT 로 바뀔 때까지(STEP 05 ~ 06) 잠시 함께 사용
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
     ],
+}
+
+
+# JWT 유효기간 (Simple JWT)
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=10),   # 출입증
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),      # 출입증 갱신권
 }
 
 # AI 서버(FastAPI) 주소
