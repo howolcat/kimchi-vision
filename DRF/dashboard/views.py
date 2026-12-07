@@ -1,4 +1,3 @@
-from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAdminUser
@@ -7,13 +6,12 @@ from rest_framework.response import Response
 from .services import get_stats
 
 
-@staff_member_required
 def dashboard_page(request):
     """
     [관리자 통계 화면] F-13 ~ F-15
     GET /dashboard/
 
-    - 관리자(is_staff)가 아니면 관리자 로그인 화면으로 이동
+    - 화면(HTML)만 돌려줌. 로그인 확인은 auth.js, 관리자 확인은 stats_api(IsAdminUser) 가 함
     - 숫자는 dashboard.js 가 stats_api 에서 불러옴
     """
     return render(request, "dashboard/index.html")

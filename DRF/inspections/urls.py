@@ -9,8 +9,6 @@ urlpatterns = [
     path("api/attempts/", views.attempt_list_api, name="attempt-list-api"),
     # GET /inspections/api/attempts/<번호>/ → 검사 상세
     path("api/attempts/<int:attempt_id>/", views.attempt_detail_api, name="attempt-detail-api"),
-    # GET /inspections/api/attempts/<번호>/ → 검사 상세
-    path("api/attempts/<int:attempt_id>/", views.attempt_detail_api, name="attempt-detail-api"),
     # GET /inspections/api/attempts/<번호>/image/ → 검사 원본 사진                       ← 추가
     path("api/attempts/<int:attempt_id>/image/", views.attempt_image_api, name="attempt-image-api")
 ]

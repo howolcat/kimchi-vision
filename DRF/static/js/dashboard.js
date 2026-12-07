@@ -1,8 +1,9 @@
 // ==============================
 // 관리자 통계 (F-13 ~ F-15)
 // GET /dashboard/api/stats/ → 요약 · 일별 · 이물 종류별 표
+// auth.js 가 로그인 확인을 끝낸 뒤(auth:changed) 불러옴
 // ==============================
-document.addEventListener("DOMContentLoaded", async function () {
+document.addEventListener("auth:changed", async function () {
     const summaryBox = document.getElementById("summaryBox");
 
     // 값이 null 이면 N/A (분모가 0 이라 계산 불가)
@@ -42,6 +43,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             data.labels.map((l) => [l.label, l.count])
         );
     } catch (error) {
-        summaryBox.innerHTML = `<p class="error-text">통계를 불러오지 못했습니다: ${getErrorMessage(error)}</p>`;
+                // 403 = 로그인은 했지만 관리자가 아님
+        const message = error.response?.status === 403
+            ? "관리자만 볼 수 있습니다."
+            : `통계를 불러오지 못했습니다: ${getErrorMessage(error)}`;
+        summaryBox.innerHTML = `<p class="error-text">${message}</p>`;
     }
 });

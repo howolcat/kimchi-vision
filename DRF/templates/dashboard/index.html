@@ -4,6 +4,12 @@
 {% block title %}관리자 통계{% endblock %}
 
 {% block content %}
+<!-- 사용자 정보 + 로그아웃 (auth.js 가 로그인 확인 후 표시) -->
+<div id="userBox" class="auth-box" style="display: none;">
+    <p><strong id="userName"></strong> 님 로그인 중 · <a href="{% url 'main-page' %}">← 검사 화면</a></p>
+    <button type="button" id="logoutBtn" class="btn btn-small">로그아웃</button>
+</div>
+
 <!-- F-14 요약 -->
 <section class="result-box">
     <h2>관리자 통계</h2>
@@ -26,5 +32,6 @@
 {% endblock %}
 
 {% block script %}
+<script src="{% static 'js/auth.js' %}"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 {% endblock %}
