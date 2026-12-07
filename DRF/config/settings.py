@@ -148,9 +148,8 @@ AUTH_USER_MODEL = 'accounts.User'
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         # JWT : 요청 헤더 Authorization: Bearer <access> 를 검증 → request.user
+        # (관리자 페이지 /admin/ 은 DRF 가 아니라 Django 가 세션으로 따로 처리)
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-        # 세션 : 화면이 JWT 로 바뀔 때까지(STEP 05 ~ 06) 잠시 함께 사용
-        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
