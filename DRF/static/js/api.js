@@ -27,6 +27,12 @@ const api = axios.create({
 // (로그인 후 csrftoken 값이 바뀌기 때문에 매번 쿠키에서 새로 읽습니다)
 // ------------------------------
 api.interceptors.request.use(function (config) {
+     // JWT : 저장된 Access Token 을 헤더에 첨부 (auth.js 가 로그인할 때 저장)     
+    const access = localStorage.getItem("access_token");                        
+    if (access) {                                                               
+        config.headers["Authorization"] = `Bearer ${access}`;                    
+    }                                                                           
+
     const method = (config.method || "get").toLowerCase();
 
     if (!["get", "head", "options"].includes(method)) {

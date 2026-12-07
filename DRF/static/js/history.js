@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // - 올려둔 사진 선택은 해제 → "보이는 사진 = 추론할 사진" 을 항상 맞춤
     // GET /inspections/api/attempts/<id>/image/
     // ------------------------------
-    function showImage(attempt) {
+        async function showImage(attempt) {
         // 파일 선택 해제 → inference.js 의 change 처리(미리보기 · 박스 · 추론 버튼 초기화)를 그대로 사용
         imageInput.value = "";
         imageInput.dispatchEvent(new Event("change"));
@@ -93,12 +93,23 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("resultBox").innerHTML = `<p class="muted">과거 검사를 보는 중입니다. 새로 검사하려면 파일을 불러와 주세요.</p>`;
         document.getElementById("fileName").textContent = `이력: ${attempt.file_name}`;
 
-        const imageUrl = `/inspections/api/attempts/${attempt.id}/image/`;
+        // 사진 API 는 JWT 가 필요 → <img src="주소"> 는 헤더에 토큰을 못 실어서
+        // axios(api.js 가 토큰 첨부)로 파일을 받은 뒤, 브라우저 안의 임시 주소로 바꿔서 표시
+        let response;
+        try {
+            response = await api.get(`/inspections/api/attempts/${attempt.id}/image/`, { responseType: "blob" });
+        } catch (error) {
+            console.error("사진 불러오기 실패:", error.response?.status || error);
+            return;
+        }
+        const imageUrl = URL.createObjectURL(response.data);
 
         // 사진을 다 불러온 뒤에 박스를 그림 (naturalWidth 가 있어야 계산 가능)
         imagePreview.addEventListener("load", function () {
+            URL.revokeObjectURL(imageUrl);   // 화면에 그렸으면 임시 주소는 메모리에서 해제
+
             // 그사이 다른 사진을 불러왔으면 그리지 않음
-            if (!imagePreview.src.endsWith(imageUrl)) return;
+            if (imagePreview.src !== imageUrl) return;
 
             imagePreview.style.display = "block";
             document.getElementById("imagePlaceholder").style.display = "none";
@@ -112,7 +123,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         imagePreview.src = imageUrl;
     }
-
     // ------------------------------
     // 줄 클릭 → 상세 불러오기
     // GET /inspections/api/attempts/<id>/
