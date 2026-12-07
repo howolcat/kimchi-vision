@@ -117,7 +117,19 @@ function getErrorMessage(error) {
     const value = data[firstKey];
     return Array.isArray(value) ? value[0] : JSON.stringify(data);
 }
-
+// ------------------------------
+// 사용자가 정한 글자(파일명 등)를 HTML 에 넣기 전에 바꾸기 (XSS 방지)
+// 예: escapeHtml("<b>a</b>") → "&lt;b&gt;a&lt;/b&gt;" → 화면에 <b>a</b> 글자 그대로 보임
+// (history.js, inference.js 에서 같이 사용)
+// ------------------------------
+function escapeHtml(text) {
+    return String(text)
+        .replaceAll("&", "&amp;")   // & 를 가장 먼저 (뒤에서 만든 &lt; 의 & 가 다시 바뀌지 않게)
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+}
 // ------------------------------
 // 로그인 상태가 바뀌었다고 다른 JS 에 알리기
 // auth.js 가 보내고 → inference.js 가 받아서 ② 버튼을 켜고 끔

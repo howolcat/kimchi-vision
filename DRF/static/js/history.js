@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .map((a) => `
                 <tr data-id="${a.id}">
                     <td>${new Date(a.requested_at).toLocaleString("ko-KR")}</td>
-                    <td>${a.file_name}</td>
+                    <td>${escapeHtml(a.file_name)}</td>
                     <td>${a.status === "SUCCESS" ? "성공" : "실패"}</td>
                     <td>${a.decision ?? "-"}</td>
                     <td>${a.box_count ?? "-"}</td>
@@ -65,7 +65,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const result = attempt.result;
 
         if (!result) {
-            historyDetail.innerHTML = `<p class="error-text">${attempt.file_name} : 추론에 실패한 검사입니다.</p>`;
+            historyDetail.innerHTML = `<p class="error-text">${escapeHtml(attempt.file_name)} : 추론에 실패한 검사입니다.</p>`;
             return;
         }
 
@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .join("");
 
         historyDetail.innerHTML = `
-            <p><strong>${attempt.file_name}</strong> · 판정 ${result.decision}</p>
+            <p><strong>${escapeHtml(attempt.file_name)}</strong> · 판정 ${result.decision}</p>
             <p>최고 확신도 ${result.confidence === null ? "-" : toPercent(result.confidence)} · 추론 ${result.inference_ms} ms</p>
             ${boxItems ? `<ul class="detection-list">${boxItems}</ul>` : ""}
         `;
@@ -132,8 +132,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const row = e.target.closest("tr[data-id]");
         if (!row) return;
 
+        historyBox.dataset.selectedId = row.dataset.id;  // 마지막으로 누른 줄 번호
+
         try {
             const response = await api.get(`/inspections/api/attempts/${row.dataset.id}/`);
+
+            // 그사이 다른 줄을 눌렀으면 이 응답은 버림 (늦게 온 응답이 화면을 덮어쓰지 않게)
+            if (historyBox.dataset.selectedId !== row.dataset.id) return;
+
             renderDetail(response.data);
             showImage(response.data);
         } catch (error) {

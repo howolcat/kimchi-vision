@@ -18,7 +18,23 @@ admin.site.register(User, UserAdmin)
 
 
 # ------------------------------
-# inspections : 장치 · AI 모델 (기준 정보), 추론 시도 · 결과 · 박스
+# 기록 테이블 공통 : 보기만 가능 (추가 · 수정 · 삭제 불가)
+# 추론 기록 · 원본 · 마트는 서비스 코드(record_inference, build_mart)가 만든 값이라
+# 관리자가 손으로 고치면 원본과 통계가 서로 어긋남
+# ------------------------------
+class ReadOnlyAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+# ------------------------------
+# inspections : 장치 · AI 모델 (기준 정보, 수정 가능), 추론 시도 · 결과 · 박스 (보기 전용)
 # ------------------------------
 @admin.register(Device)
 class DeviceAdmin(admin.ModelAdmin):
@@ -31,7 +47,7 @@ class AIModelAdmin(admin.ModelAdmin):
 
 
 @admin.register(InferenceAttempt)
-class InferenceAttemptAdmin(admin.ModelAdmin):
+class InferenceAttemptAdmin(ReadOnlyAdmin):
     list_display = ("id", "user", "device", "ai_model", "file_name", "status", "requested_at")
     list_filter = ("status", "device", "ai_model")
 
@@ -42,22 +58,22 @@ class DetectionBoxInline(admin.TabularInline):
 
 
 @admin.register(InferenceResult)
-class InferenceResultAdmin(admin.ModelAdmin):
+class InferenceResultAdmin(ReadOnlyAdmin):
     list_display = ("id", "attempt", "decision", "confidence", "box_count", "inference_ms")
     list_filter = ("decision",)
     inlines = [DetectionBoxInline]
 
 
 # ------------------------------
-# dashboard : 레이크하우스 원본 · 검사 마트
+# dashboard : 레이크하우스 원본 · 검사 마트 (보기 전용)
 # ------------------------------
 @admin.register(LakehouseRaw)
-class LakehouseRawAdmin(admin.ModelAdmin):
+class LakehouseRawAdmin(ReadOnlyAdmin):
     list_display = ("id", "attempt", "object_uri", "file_sha256")
 
 
 @admin.register(InspectionMart)
-class InspectionMartAdmin(admin.ModelAdmin):
+class InspectionMartAdmin(ReadOnlyAdmin):
     list_display = (
         "id", "attempt", "requested_at", "username", "device_code",
         "model_key", "status", "decision", "box_count", "top_label",

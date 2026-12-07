@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <p><strong>신뢰도:</strong> ${toPercent(data.confidence)}</p>
             <p><strong>검출 수:</strong> ${detections.length}개</p>
             ${detectionItems ? `<ul class="detection-list">${detectionItems}</ul>` : ""}
-            <p class="muted">파일: ${data.file_name} (${data.width} × ${data.height})</p>
+              <p class="muted">파일: ${escapeHtml(data.file_name)} (${data.width} × ${data.height})</p>
             <p class="muted">모델: ${data.model_name} · 분석 시간 ${data.inference_ms} ms</p>
         `;
     }
