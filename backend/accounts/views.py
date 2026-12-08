@@ -63,68 +63,6 @@ def signup_api(request):
     )
 
 
-@api_view(["POST"])
-@permission_classes([AllowAny])
-def login_api(request):
-    """
-    [로그인] 피그마 ④
-    POST /accounts/api/login/
-
-    요청 예시:
-    {
-        "username": "user01",
-        "password": "1234"
-    }
-
-    흐름:
-    1. ID / PW 가 들어왔는지 검사
-    2. authenticate() 로 ID / PW 확인
-    3. 맞으면 login() → 세션 쿠키 발급
-    """
-
-    # 1️⃣ 요청 검사
-    serializer = LoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-
-    # 2️⃣ ID / PW 확인 (틀리면 None)
-    user = authenticate(
-        request,
-        username=serializer.validated_data["username"],
-        password=serializer.validated_data["password"],
-    )
-
-    if user is None:
-        return Response(
-            {"detail": "아이디 또는 비밀번호가 올바르지 않습니다."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    # 3️⃣ 로그인 (sessionid 쿠키 발급)
-    login(request, user)
-
-    return Response(
-        {
-            "id": user.pk,
-            "username": user.username,
-            "message": "로그인 되었습니다.",
-        },
-        status=status.HTTP_200_OK,
-    )
-
-
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def logout_api(request):
-    """
-    [로그아웃]
-    POST /accounts/api/logout/
-
-    - 세션을 지워서 로그아웃
-    """
-    logout(request)
-    return Response({"message": "로그아웃 되었습니다."}, status=status.HTTP_200_OK)
-
-
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def me_api(request):
