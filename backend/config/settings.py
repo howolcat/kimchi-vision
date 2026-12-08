@@ -10,18 +10,28 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# backend/.env 의 값을 환경변수로 읽기 (.env 는 git 에 올리지 않음)
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-=-!0&c7t(b)-#97%_4mc5-h^m_-htv7)c%)n&sp)1s4ccbfi46'
+# JWT 토큰 서명에도 쓰이므로 코드에 두지 않고 .env 에서 읽음
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("backend/.env 에 DJANGO_SECRET_KEY 를 넣어 주세요 (.env.example 참고)")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True

@@ -112,6 +112,9 @@ uv sync                                  # 또는 python -m venv .venv && pip in
 cd ../backend
 uv sync
 source .venv/bin/activate
+cp .env.example .env                     # 비밀 키 파일 만들기
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+                                         # ↑ 나온 키를 .env 의 DJANGO_SECRET_KEY= 뒤에 붙여넣기
 python manage.py migrate
 python manage.py createsuperuser         # 관리자 계정
 ```
@@ -176,5 +179,6 @@ AI 서버를 켜지 않고 추론하면 503과 함께 **실패로 기록**됩니
 ## 데이터 · 보안 주의
 
 - `*.pt`, `*.jpg`, `db.sqlite3`, `media/`, `.venv/`, `.env` 는 `.gitignore` 로 제외합니다.
+- `SECRET_KEY` 는 코드에 두지 않고 `backend/.env` 의 `DJANGO_SECRET_KEY` 로 읽습니다. (JWT 서명 키라 공개되면 토큰을 위조할 수 있음)
 - 원본 김치 사진은 `/media/` 로 공개하지 않고, 로그인한 본인만 `/inspections/api/attempts/<id>/image/` 로 볼 수 있습니다.
 - 커밋 전에 `git status --ignored` 로 모델 · DB · 사진이 무시되고 있는지 확인합니다.

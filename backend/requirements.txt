@@ -23,6 +23,8 @@ pillow==13.0.0
     # via kimchi-backend
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
+python-dotenv==1.2.4
+    # via kimchi-backend
 requests==2.34.2
     # via kimchi-backend
 sqlparse==0.6.1
