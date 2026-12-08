@@ -9,32 +9,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const fileName = document.getElementById("fileName");
     const resultBox = document.getElementById("resultBox");
 
-    let isLoggedIn = false;
-
-
-
     // ------------------------------
     // ② 버튼 켜고 끄기
-    // - 로그인 했고, 이미지를 불러왔을 때만 사용 가능
+    // - 이미지를 불러왔을 때만 사용 가능
+    //   (로그인은 auth.js 가 확인 → 안 했으면 이 화면에 들어올 수 없음)
     // ------------------------------
     function updateInferButton() {
         const hasImage = imageInput.files.length > 0;
-        inferBtn.disabled = !(isLoggedIn && hasImage);
-
-        if (!isLoggedIn) {
-            inferHint.textContent = "로그인 후 AI 추론을 사용할 수 있습니다.";
-        } else if (!hasImage) {
-            inferHint.textContent = "파일 불러오기로 이미지를 먼저 선택해주세요.";
-        } else {
-            inferHint.textContent = "";
-        }
+        inferBtn.disabled = !hasImage;
+        inferHint.textContent = hasImage ? "" : "파일 불러오기로 이미지를 먼저 선택해주세요.";
     }
-
-    // auth.js 에서 로그인 상태가 바뀌면 받음
-    document.addEventListener("auth:changed", function (e) {
-        isLoggedIn = e.detail.isAuthenticated;
-        updateInferButton();
-    });
 
     // ------------------------------
     // ⑤ 파일 불러오기 → 숨겨둔 파일 선택창 열기
@@ -69,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 새 이미지를 불러오면 이전 결과는 지움
         resultBox.innerHTML = `<p class="muted">AI 추론 버튼을 눌러주세요.</p>`;
-        clearBoxes()
+        clearBoxes();
         updateInferButton();
     });
 

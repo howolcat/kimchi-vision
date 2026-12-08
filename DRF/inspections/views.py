@@ -1,7 +1,6 @@
 from django.http import FileResponse
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, render
-from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -15,14 +14,12 @@ from .models import InferenceAttempt
 from .serializers import AttemptDetailSerializer, AttemptListSerializer, InferenceRequestSerializer
 from .services import record_inference
 
-@ensure_csrf_cookie
 def main_page(request):
     """
     [메인 화면] = 검사 화면 (피그마 Desktop - 1)
     GET /inspections/
 
-    - ensure_csrf_cookie : 화면이 열릴 때 csrftoken 쿠키를 브라우저에 심어줍니다.
-    → JS(api.js)가 POST 요청할 때 이 값을 X-CSRFToken 헤더로 보냅니다.
+    - 화면(HTML)만 돌려줌. 로그인 확인은 auth.js, 데이터 보호는 각 API 권한이 함
     """
     return render(request, "inspections/main.html")
 

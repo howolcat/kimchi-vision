@@ -147,17 +147,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // ------------------------------
-    // 로그인 상태가 바뀌면 (auth.js → api.js 의 notifyAuthChanged)
-    // ------------------------------
-    document.addEventListener("auth:changed", function (e) {
-        if (e.detail.isAuthenticated) {
-            loadHistory();
-        } else {
-            historyBox.innerHTML = `<p class="muted">로그인 후 검사 이력을 볼 수 있습니다.</p>`;
-            historyDetail.innerHTML = "";
-        }
-    });
+    // auth.js 가 로그인 확인을 끝내면 목록 불러오기
+    document.addEventListener("auth:changed", loadHistory);
 
     // AI 추론이 끝나면 (inference.js) 목록 새로고침
     document.addEventListener("inference:done", loadHistory);

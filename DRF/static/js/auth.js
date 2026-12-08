@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             dashboardLink.style.display = "inline";
         }
 
-        notifyAuthChanged(true, response.data.username);
+        notifyAuthChanged();
     } catch (error) {
         console.error("로그인 확인 실패:", error.response?.data || error);
         goLogin();

@@ -37,9 +37,22 @@ function drawBoxes(boxes) {
         el.style.top = `${((offsetY + y1 * scale) / boxH) * 100}%`;
         el.style.width = `${(((x2 - x1) * scale) / boxW) * 100}%`;
         el.style.height = `${(((y2 - y1) * scale) / boxH) * 100}%`;
-        el.innerHTML = `<span>${b.label} ${toPercent(b.confidence)}</span>`;
 
+        const label = document.createElement("span");
+        label.textContent = `${b.label} ${toPercent(b.confidence)}`;
+        el.appendChild(label);
         imageBox.appendChild(el);
+
+        // 이름표가 사진 칸 밖으로 잘리면 안쪽으로 옮김
+        // - 오른쪽 끝 : 박스 오른쪽에 맞춤 / 위쪽 끝 : 박스 아래에 붙임
+        if (el.offsetLeft + label.offsetWidth > boxW) {
+            label.style.left = "auto";
+            label.style.right = "-2px";
+        }
+        if (el.offsetTop < label.offsetHeight) {
+            label.style.bottom = "auto";
+            label.style.top = "100%";
+        }
     }
 }
 

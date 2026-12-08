@@ -7,5 +7,6 @@ db.sqlite3
 *.pt
 *.pth
 *.onnx
+*.jpg
 *:Zone.Identifier
 media/
