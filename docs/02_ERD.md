@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v1.0 |
-| 작성일 | 2026-12-03 |
+| 버전 | v2.0 |
+| 작성일 | 2026-12-08 |
 | 원본 | [Lucidchart ERD](https://lucid.app/lucidchart/d7021a7f-08ac-4d83-834f-14f465c291a7/edit) |
 | 구현 | `backend/accounts/models.py` (User), `backend/inspections/models.py` (검사 5개), `backend/dashboard/models.py` (원본 · 마트) |
 

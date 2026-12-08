@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v1.0 |
-| 작성일 | 2026-12-03 |
+| 버전 | v2.0 |
+| 작성일 | 2026-12-08 |
 | 구현 | 테이블 `dashboard_inspectionmart` · 함수 `dashboard/services.py` 의 `build_mart()` |
 
 ---
@@ -30,8 +30,8 @@
 | 측정값 (Measure) | `box_count`, `max_confidence`, `inference_ms`, `label_counts` |
 | 생성 방식 | 검사를 저장할 때 바로 `build_mart(attempt)` 호출 (실시간) |
 | 재생성 | 같은 시도로 다시 부르면 덮어씀 (`update_or_create`) |
-| 저장 위치 | 운영 DB 안의 테이블 (SQLite → 나중 PostgreSQL) |
-| 활용 | 관리자 통계 API → 화면 그래프 (나중) |
+| 저장 위치 | 운영 DB 안의 테이블 (지금 SQLite, 8회차에 PostgreSQL 전환 예정) |
+| 활용 | 관리자 통계 API(`/dashboard/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
 | 검증 기준 | 마트 행 수 = 추론 시도 행 수, 마트 `box_count` 합 = 상세 결과 행 수 (13 데이터검증시나리오) |
 
 교과와의 차이
