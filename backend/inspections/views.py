@@ -34,7 +34,7 @@ def inference_api(request):
 
     - 로그인 후 사용 가능
     - image : ⑤ 파일 불러오기로 선택한 이미지
-    - 실제 추론은 FastAPI AI 서버(AI/, :8001)가 담당 → ai_gateway 를 통해 호출
+    - 실제 추론은 FastAPI AI 서버(ai-server/, :8001)가 담당 → ai_gateway 를 통해 호출
     """
 
     # 1️⃣ 요청 검사

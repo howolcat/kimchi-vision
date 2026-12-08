@@ -11,7 +11,7 @@ class AIServerError(Exception):
 
 def analyze_image(image_file):
     """
-    [AI 분석] FastAPI 서버(AI/)에 이미지를 보내고, 받은 검출 결과로 OK/NG 를 판정
+    [AI 분석] FastAPI 서버(ai-server/)에 이미지를 보내고, 받은 검출 결과로 OK/NG 를 판정
 
     입력 : 업로드 파일 (serializer 가 이미지인지 검사한 파일)
     출력 :

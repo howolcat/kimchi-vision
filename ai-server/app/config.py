@@ -4,17 +4,14 @@ from pathlib import Path
 
 # ------------------------------------------------------------
 # 경로
-# AI/app/config.py 기준으로 위로 올라가서 kimchi 폴더의 모델을 찾습니다.
-# a_z/
-# ├── AI/app/config.py       ← 여기
-# └── kimchi/detection-model/models/final/final_best.pt
+# ai-server/
+# ├── app/config.py          ← 여기
+# └── models/final_best.pt   ← 교과 8 최종 모델
+#                              (AI/detection-model/models/final/ 에서 복사, Git 제외)
 # ------------------------------------------------------------
-AI_DIR = Path(__file__).resolve().parent.parent      # a_z/AI
-REPO_DIR = AI_DIR.parent                             # a_z
+SERVER_DIR = Path(__file__).resolve().parent.parent   # ai-server/
 
-DEFAULT_MODEL_PATH = (
-    REPO_DIR / "kimchi" / "detection-model" / "models" / "final" / "final_best.pt"
-)
+DEFAULT_MODEL_PATH = SERVER_DIR / "models" / "final_best.pt"
 
 # 환경변수 MODEL_PATH 가 있으면 그 경로를 사용 (나중에 k8s 배포할 때 편함)
 MODEL_PATH = Path(os.getenv("MODEL_PATH", DEFAULT_MODEL_PATH))

@@ -172,7 +172,7 @@ AI_SERVER_TIMEOUT = 30   # 초
 NOT_DEFECT_CLASSES = set()
 
 # 추론 시도에 연결할 AI 모델
-# → 관리자 페이지 AIModel.model_key, AI/app/config.py 의 MODEL_NAME 과 글자가 같아야 함
+# → 관리자 페이지 AIModel.model_key, ai-server/app/config.py 의 MODEL_NAME 과 글자가 같아야 함
 AI_MODEL_KEY = "kimchi-yolo11-exp001"
 
 # 웹 업로드로 들어온 검사에 연결할 장치 (관리자 페이지 Device.code)
