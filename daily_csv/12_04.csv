@@ -1,0 +1,9 @@
+날짜,작성자,구분,항목,세부내용,상태,관련
+2026-12-04,박건,Done,메인 화면 경로 이동,메인 화면 path를 config/urls → inspections/urls 로 이동 · / 접속은 RedirectView 로 이동,완료,16fb17c
+2026-12-04,박건,Done,F-07 · F-08 검사 기록 저장,추론 1회마다 시도 · 원본 · 결과 · 박스 · 마트 저장 (record_inference · transaction.atomic · bulk_create) · 실패도 FAILED 로 기록 · 응답에 attempt_id,완료,7727790
+2026-12-04,박건,Done,원본 저장 설정,AI_MODEL_KEY · UPLOAD_DEVICE_CODE · MEDIA 설정 · 원본을 media/raw/YYYY/MM/DD/<SHA-256>.<확장자> 로 저장 (같은 사진 1개),완료,9d79bcc
+2026-12-04,박건,Done,F-09 내 검사 이력 API,목록(최신 50건 · select_related) · 상세(결과 + 박스) · 본인 기록만,완료,5e16fc6
+2026-12-04,박건,Fix,이력 화면 서버 에러,inference.js 일부 줄이 지워져 추론 버튼이 동작하지 않음 → 코드 복구 · inference:done 이벤트 추가 · histotry.js → history.js (git mv),완료,d321a8f · ce548a4
+2026-12-04,박건,Done,F-10 검출 박스 표시,추론 결과 위에 박스 · 이름표 표시 (object-fit contain 여백 계산) · 사진 칸 16:9 · 검사 결과 칸 폭 조정,완료,40efc93
+2026-12-04,박건,Done,F-10 이력 원본 사진,원본 사진 API (FileResponse · 본인만 · 남의 번호 404) · NDA 사진은 /media/ 공개 안 함,완료,61f9644
+2026-12-04,박건,Done,F-13 ~ F-15 관리자 통계,요약(검사 수 · 불량 판정률 · 실패율 · 평균 추론 시간) · 일별 · 이물 종류별 · 분모 0이면 N/A · 장치 · 모델별은 보류,완료,9cb9138 · 325d825

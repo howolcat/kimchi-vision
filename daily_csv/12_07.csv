@@ -1,0 +1,12 @@
+날짜,작성자,구분,항목,세부내용,상태,관련
+2026-12-07,박건,Done,관리자 화면 등록 통합,모든 관리자 등록을 accounts/admin.py 로 이동 · 다른 앱 admin.py 는 비움 (교수님 지침),완료,978f901
+2026-12-07,박건,Done,JWT STEP 04,Simple JWT 설치 · /accounts/api/token/ · token/refresh/ · access 10분 · refresh 7일,완료,b6e5dca
+2026-12-07,박건,Done,JWT STEP 05 ~ 06,로그인 시 토큰 저장 (localStorage) · 요청마다 Bearer 자동 첨부 (api.js) · me API 인증 필수 · 이력 사진은 blob 으로 표시,완료,31692ee
+2026-12-07,박건,Done,JWT STEP 07 화면 분리,로그인 · 회원가입 · 검사 화면 분리 (/accounts/login/ · /accounts/signup/ · /inspections/) · / 는 로그인으로,완료,aae33fd · 2866d20
+2026-12-07,박건,Fix,템플릿 폴더 오타,templates/templayes/accounts → templates/accounts (TemplateDoesNotExist 해결) · SessionAuthentication 제거,완료,1385b0f
+2026-12-07,박건,Fix,새 auth.js 가 적용되지 않음,브라우저가 옛날 auth.js 캐시를 사용 → Ctrl+Shift+R · 개발자도구 캐시 사용 중지로 해결,완료,트러블슈팅 사진
+2026-12-07,박건,Done,JWT STEP 09 자동 재발급,401 이면 refresh 로 재발급 후 원래 요청 1번 다시 (_retry) · 403 · 로그인 요청은 제외 · 실패하면 토큰 삭제 → 로그인 화면,완료,94988e8
+2026-12-07,박건,Done,JWT STEP 08 관리자 통계,통계 화면을 JWT 로그인으로 · 관리자에게만 통계 링크 · 일반 회원 403 → 관리자만 볼 수 있습니다 · 중복 URL 정리,완료,326c46e
+2026-12-07,박건,Done,JWT STEP 10 로그아웃 · 최종 검증,로그아웃 = 토큰 삭제 (auth.js) · 최종 검증 12항목 확인 · API 응답 코드 18개 확인,완료,06_실행검증및연결도 1-2
+2026-12-07,박건,Done,보안 보완,파일명 XSS 방지 (escapeHtml) · 검사 기록 관리자 보기 전용 (ReadOnlyAdmin) · 이력 상세 늦은 응답 무시,완료,d671222
+2026-12-07,박건,Found,XSS 위험,파일명을 innerHTML 에 그대로 넣어 <img onerror> 파일명이면 스크립트 실행 · 토큰이 localStorage 에 있어 탈취 가능,해결,d671222 · 06 X1 · X2

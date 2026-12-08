@@ -1,0 +1,7 @@
+날짜,작성자,구분,항목,세부내용,상태,관련
+2026-12-03,박건,Done,개인 저장소 시작,팀 프로젝트(simpson92/kimchi-vision · yonghoonchoi88/a_z)를 복사해 howolcat/kimchi-vision 개인 연습 저장소 생성 · WSL에서 Git 인증(PAT) 연결,완료,bbc5348
+2026-12-03,박건,Docs,ERD 설계,Figma 초안 → PK·FK 행 단위 관계선 → Lucidchart 재작성 · Lakehouse Raw · Inspection Mart 추가 · NULL 기준 정리 (v0.1~v0.8),완료,docs/02_ERD.md · docs/14_설계변경이력.md
+2026-12-03,박건,Done,앱 분리,mainpage · kimchi 앱 삭제 → inspections(검사 화면 · 추론 API · 기록) · dashboard(원본 · 마트 · 통계) · ai_gateway(FastAPI 호출) 로 역할 분리 · 추론 API /inspections/api/inference/,완료,c686c99 · 설계변경이력 v0.9
+2026-12-03,박건,Done,Django 모델 구현,inspections 모델 5개 · dashboard 모델 2개 · User created_at 삭제 · CHECK 제약 · 인덱스 · status SUCCESS/FAILED · migration,완료,c686c99 · 설계변경이력 v1.0
+2026-12-03,박건,Done,FastAPI 추론 서버,AI/app (main · model · config) · uv 환경 · /health · /predict · YOLO11 final_best.pt (imgsz 1280 · conf 0.25),완료,c686c99
+2026-12-03,박건,Docs,설계 문서 v1.0,기능요구사항 · 화면설계서 · 데이터기준 · 데이터정의 · KPI · ERD · 테이블명세 · DataMart · 데이터매핑 · 데이터검증시나리오 · 설계변경이력 11개 작성,완료,c686c99 · docs/
