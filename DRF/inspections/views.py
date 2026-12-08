@@ -8,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from dashboard.models import LakehouseRaw 
-from ai_gateway.services import AIServerError, analyze_image, load_image   # AI 서버 호출은 통로(ai_gateway)에 맡김
+from ai_gateway.services import AIServerError, analyze_image   # AI 서버 호출 · 판정은 통로(ai_gateway)에 맡김
 
 from .models import InferenceAttempt                          
 from .serializers import AttemptDetailSerializer, AttemptListSerializer, InferenceRequestSerializer
@@ -43,13 +43,10 @@ def inference_api(request):
 
     image_file = serializer.validated_data["image"]
 
-    # 2️⃣ 이미지 읽기
-    image = load_image(image_file)
-
-    # 3️⃣ AI 분석 (ai_gateway → FastAPI 서버)
-    # AI 서버가 꺼져 있거나 응답이 없으면 503
+    # 2️⃣ AI 분석 (ai_gateway → FastAPI 서버, 원본 파일 그대로 전송)
+    # AI 서버가 꺼져 있거나 · 응답이 없거나 · 응답이 잘못되면 503
     try:
-        result = analyze_image(image)
+        result = analyze_image(image_file)
     except AIServerError as error:
         # 실패도 기록 (추론 시도 FAILED + 실패 이유)
         record_inference(request.user, image_file, error_message=str(error))
@@ -58,16 +55,14 @@ def inference_api(request):
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    # 4️⃣ 검사 기록 저장 (시도 · 원본 · 결과 · 박스 · 마트)
+    # 3️⃣ 검사 기록 저장 (시도 · 원본 · 결과 · 박스 · 마트)
     attempt = record_inference(request.user, image_file, result=result)
 
-    # 5️⃣ 결과 반환 (attempt_id : 저장된 추론 시도 번호)
+    # 4️⃣ 결과 반환 (attempt_id : 저장된 추론 시도 번호, width · height 는 AI 서버가 알려준 원본 크기)
     return Response(
         {
             "attempt_id": attempt.id,
             "file_name": image_file.name,
-            "width": image.width,
-            "height": image.height,
             **result,
         },
         status=status.HTTP_200_OK,

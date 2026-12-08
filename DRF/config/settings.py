@@ -167,6 +167,10 @@ SIMPLE_JWT = {
 AI_SERVER_URL = "http://127.0.0.1:8001"
 AI_SERVER_TIMEOUT = 30   # 초
 
+# OK/NG 판정 기준 (업무 규칙은 Django 가 정함, AI 서버는 검출만)
+# 검출되어도 "이물"로 보지 않을 클래스. 팀 기준이 정해지면 추가 예) {"green_onion_pepper"}
+NOT_DEFECT_CLASSES = set()
+
 # 추론 시도에 연결할 AI 모델
 # → 관리자 페이지 AIModel.model_key, AI/app/config.py 의 MODEL_NAME 과 글자가 같아야 함
 AI_MODEL_KEY = "kimchi-yolo11-exp001"

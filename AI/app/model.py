@@ -3,7 +3,7 @@ from functools import lru_cache
 
 from ultralytics import YOLO
 
-from .config import CONF, IMGSZ, MODEL_NAME, MODEL_PATH, NOT_DEFECT_CLASSES
+from .config import CONF, IMGSZ, MODEL_NAME, MODEL_PATH
 
 
 @lru_cache(maxsize=1)
@@ -21,17 +21,16 @@ def get_model():
 
 def predict(image):
     """
-    [이물 검출]
+    [이물 검출] 추론만 함 (OK/NG 판정은 Django 가 함)
     입력 : Pillow 이미지 (RGB)
     출력 :
     {
-        "is_defect": bool,
         "detections": [{"label": str, "confidence": float, "bbox": [x1, y1, x2, y2]}],
-        "confidence": float,     # 이물 중 가장 높은 신뢰도
         "model_name": str,
         "inference_ms": float,
     }
     - bbox 는 원본 이미지 기준 픽셀 좌표
+    - 검출이 없으면 detections 는 빈 목록
     """
     model = get_model()
 
@@ -49,13 +48,8 @@ def predict(image):
             "bbox": [round(v, 1) for v in box.xyxy[0].tolist()],
         })
 
-    # 이물로 볼 검출만 골라서 판정
-    defects = [d for d in detections if d["label"] not in NOT_DEFECT_CLASSES]
-
     return {
-        "is_defect": len(defects) > 0,
         "detections": detections,
-        "confidence": max((d["confidence"] for d in defects), default=0.0),
         "model_name": MODEL_NAME,
         "inference_ms": inference_ms,
     }
