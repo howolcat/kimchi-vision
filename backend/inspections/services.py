@@ -92,7 +92,7 @@ def record_inference(user, image_file, result=None, error_message=None):
             inference_result = InferenceResult.objects.create(
                 attempt=attempt,
                 decision=InferenceResult.Decision.NG if result["is_defect"] else InferenceResult.Decision.OK,
-                # 이물 0개면 AI 는 0.0 을 주지만, DB 기준은 NULL (04 데이터정의서)
+                # OK 면 ai_gateway 는 0.0 을 주지만, DB 기준은 NULL (09 데이터정의서)
                 confidence=result["confidence"] if result["is_defect"] else None,
                 box_count=len(detections),
                 inference_ms=result["inference_ms"],

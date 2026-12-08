@@ -25,6 +25,6 @@ def stats_api(request):
     GET /dashboard/api/stats/
 
     - 관리자만 (아니면 403)
-    - 계산은 services.get_stats() (05 KPI정의서 기준)
+    - 계산은 services.get_stats() (10 KPI정의서 기준)
     """
     return Response(get_stats())

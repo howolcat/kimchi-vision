@@ -1,10 +1,7 @@
 [project]
-name = "kimchi-ai"
+name = "kimchi-ai-server"
 version = "0.1.0"
-description = "Add your description here"
-authors = [
-    { name = "Yonghoon Choi", email = "hoonchoi@uw.edu" }
-]
+description = "김치 이물 검사 AI 추론 서버 (FastAPI + YOLO11)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
@@ -14,13 +11,6 @@ dependencies = [
     "ultralytics>=8.4.225",
     "uvicorn[standard]>=0.55.0",
 ]
-
-[project.scripts]
-kimchi-ai = "kimchi_ai:main"
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]

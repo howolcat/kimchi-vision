@@ -50,7 +50,7 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
 
 def get_stats():
     """
-    [관리자 통계] F-13 ~ F-15 (05 KPI정의서 기준)
+    [관리자 통계] F-13 ~ F-15 (10 KPI정의서 기준)
 
     - summary : 전체 검사 수, 불량 판정률, 작업 실패율, 평균 추론 시간
     - daily   : 한국 날짜별 전체 · OK · NG · 실패 (settings.TIME_ZONE = Asia/Seoul)

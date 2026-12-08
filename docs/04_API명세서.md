@@ -40,16 +40,7 @@
 
 ## 2. 화면 주소 (HTML)
 
-화면은 HTML만 돌려줍니다. 로그인 확인은 화면의 JS(`auth.js`)가 하고, 데이터 보호는 각 API의 권한이 합니다.
-
-| 주소 | 화면 | 접근 |
-| --- | --- | --- |
-| `/` | → `/accounts/login/` 으로 이동 | 누구나 |
-| `/accounts/login/` | 로그인 | 누구나 (토큰이 살아 있으면 검사 화면으로) |
-| `/accounts/signup/` | 회원가입 | 누구나 |
-| `/inspections/` | 검사 화면 (추론 · 내 검사 이력) | 로그인 (토큰 없으면 로그인 화면으로) |
-| `/dashboard/` | 관리자 통계 | 로그인. 숫자는 관리자만 (일반 회원은 "관리자만 볼 수 있습니다.") |
-| `/admin/` | Django 관리자 화면 | 관리자 (Django 세션 로그인, JWT 아님) |
+화면 주소 · 접근 권한 · 요소는 05 화면설계서의 화면 목록(SCR-001 ~ 005)에 있습니다. 화면은 HTML만 돌려주고, 로그인 확인은 화면의 JS(`auth.js`)가, 데이터 보호는 아래 API의 권한이 합니다.
 
 ---
 
@@ -391,7 +382,7 @@ sequenceDiagram
 | ① 전송 | 업로드 파일을 다시 압축하지 않고 그대로 전송 (교과 8 추론과 같은 입력, 10MB 경계 유지) |
 | ② 시간 제한 | `settings.AI_SERVER_TIMEOUT = 30` 초 |
 | ③ 응답 검증 | `detections` 의 `label` · `confidence` · `bbox`(숫자 4개), `model_name`, `inference_ms`, `width`, `height` 가 모두 있어야 함 |
-| ④ 판정 | `settings.NOT_DEFECT_CLASSES` 에 없는 클래스가 1개라도 있으면 NG, 없으면 OK. 최고 확신도도 이 기준으로 계산 |
+| ④ 판정 | 01 기능정의서 4장 판정 규칙 (`settings.NOT_DEFECT_CLASSES` 기준) |
 
 실패 구분 — 모두 `AIServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 503
 

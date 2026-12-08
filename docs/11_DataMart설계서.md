@@ -23,7 +23,7 @@
 
 | 항목 | 정의 |
 | --- | --- |
-| 목적 | 관리자 통계 (검사 수, 불량률, 실패율, 추론 시간, 이물 종류, 장치 · 모델별 현황) |
+| 목적 | 관리자 통계 (검사 수, 불량률, 실패율, 추론 시간, 일별, 이물 종류). 장치 · 모델 · 회원 값도 있어 필요하면 바로 집계 가능 (지금 화면에서는 제외) |
 | 원본 데이터 | Inference Attempt, User, Device, AI Model, Inference Result, Detection Box |
 | 저장 단위 (Grain) | **검사 요청 1회당 1줄 (실패 포함)** |
 | 분석 기준 (Dimension) | 날짜(`requested_at`), 장치(`device_code`, `device_type`), 모델(`model_key`), 회원(`username`), 상태(`status`), 판정(`decision`) |
@@ -67,12 +67,12 @@
 
 | 통계 | ORM |
 | --- | --- |
-| 일별 검사 · 불량 · 실패 수 | `InspectionMart.objects.annotate(day=TruncDate("requested_at", tzinfo=KST)).values("day").annotate(total=Count("id"), ng=Count("id", filter=Q(decision="NG")), failed=Count("id", filter=Q(status="FAILED")))` |
+| 일별 검사 · 불량 · 실패 수 | `InspectionMart.objects.annotate(day=TruncDate("requested_at")).values("day").annotate(total=Count("id"), ng=Count("id", filter=Q(decision="NG")), failed=Count("id", filter=Q(status="FAILED")))` |
 | 장치별 검사 수 | `InspectionMart.objects.values("device_code").annotate(total=Count("id"))` |
 | 모델별 평균 추론 시간 | `InspectionMart.objects.values("model_key").annotate(avg_ms=Avg("inference_ms"))` |
 | 대표 이물별 불량 건수 | `InspectionMart.objects.filter(decision="NG").values("top_label").annotate(n=Count("id"))` |
 
-`KST = zoneinfo.ZoneInfo("Asia/Seoul")` · 계산 규칙은 10 KPI정의서를 따릅니다.
+`TruncDate` 는 `settings.TIME_ZONE`(Asia/Seoul) 기준으로 날짜를 자릅니다. 계산 규칙은 10 KPI정의서를 따릅니다.
 
 ---
 

@@ -10,21 +10,21 @@ django==6.1.3
     # via
     #   djangorestframework
     #   djangorestframework-simplejwt
-    #   drf
+    #   kimchi-backend
 djangorestframework==3.18.3
     # via
     #   djangorestframework-simplejwt
-    #   drf
+    #   kimchi-backend
 djangorestframework-simplejwt==5.5.1
-    # via drf
+    # via kimchi-backend
 idna==3.20
     # via requests
 pillow==13.0.0
-    # via drf
+    # via kimchi-backend
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
 requests==2.34.2
-    # via drf
+    # via kimchi-backend
 sqlparse==0.6.1
     # via django
 tzdata==2026.6 ; sys_platform == 'win32'
