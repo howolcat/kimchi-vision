@@ -58,6 +58,10 @@ def analyze_image(image_file):
     except (ValueError, KeyError, TypeError) as error:
         raise AIServerError(f"AI 서버 응답 형식이 올바르지 않습니다: {error!r}") from error
 
+    # 기록에는 settings.AI_MODEL_KEY 모델로 저장되므로, 다른 모델이 답했으면 실패로 처리
+    if model_name != settings.AI_MODEL_KEY:
+        raise AIServerError(f"AI 서버 모델이 설정과 다릅니다: {model_name} (AI_MODEL_KEY = {settings.AI_MODEL_KEY})")
+
     # 3️⃣ 업무 판정 (OK/NG) : 이물로 볼 검출만 골라서 판정
     defects = [d for d in detections if d["label"] not in settings.NOT_DEFECT_CLASSES]
 
