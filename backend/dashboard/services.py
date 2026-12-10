@@ -21,11 +21,8 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
     result = getattr(attempt, "result", None)
 
     label_counts = None
-    top_label = None
     if result is not None:
-        counts = Counter(result.boxes.values_list("label", flat=True))
-        label_counts = dict(counts)
-        top_label = counts.most_common(1)[0][0] if counts else None  # 박스 0개면 NULL
+        label_counts = dict(Counter(result.boxes.values_list("label", flat=True)))
 
     mart, _ = InspectionMart.objects.update_or_create(
         attempt=attempt,
@@ -33,9 +30,7 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
             "requested_at": attempt.requested_at,
             "username": attempt.user.username,
             "device_code": attempt.device.code,
-            "device_type": attempt.device.type,
             "model_key": attempt.ai_model.model_key,
-            "conf_threshold": attempt.ai_model.conf,
             "status": attempt.status,
             "error_message": attempt.error_message,
             "decision": result.decision if result else None,
@@ -43,7 +38,6 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
             "box_count": result.box_count if result else None,
             "inference_ms": result.inference_ms if result else None,
             "label_counts": label_counts,
-            "top_label": top_label,
         },
     )
     return mart

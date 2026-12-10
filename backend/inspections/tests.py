@@ -49,7 +49,7 @@ class InferenceApiTests(APITestCase):
 
     def setUp(self):
         Device.objects.create(code="upload", name="웹 업로드", type="upload")
-        AIModel.objects.create(model_key="kimchi-yolo11-exp001", name="YOLO11 exp001", imgsz=1280, conf=0.25)
+        AIModel.objects.create(model_key="kimchi-yolo11-exp001", name="YOLO11 exp001")
         self.user = User.objects.create_user(username="user01", password="1234")
         self.client.force_authenticate(self.user)
 

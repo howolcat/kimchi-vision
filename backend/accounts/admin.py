@@ -43,7 +43,7 @@ class DeviceAdmin(admin.ModelAdmin):
 
 @admin.register(AIModel)
 class AIModelAdmin(admin.ModelAdmin):
-    list_display = ("id", "model_key", "name", "imgsz", "conf", "created_at")
+    list_display = ("id", "model_key", "name", "created_at")
 
 
 @admin.register(InferenceAttempt)
@@ -76,6 +76,6 @@ class LakehouseRawAdmin(ReadOnlyAdmin):
 class InspectionMartAdmin(ReadOnlyAdmin):
     list_display = (
         "id", "attempt", "requested_at", "username", "device_code",
-        "model_key", "status", "decision", "box_count", "top_label",
+        "model_key", "status", "decision", "box_count",
     )
     list_filter = ("status", "decision", "device_code", "model_key")
