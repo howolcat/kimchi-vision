@@ -320,8 +320,9 @@ sequenceDiagram
 | 모델 이름 | `kimchi-yolo11-exp001` | `ai-server/app/config.py` `MODEL_NAME` = 관리자 AI 모델 `model_key` |
 | 이미지 크기 | `imgsz = 1280` | `AI/detection-model/reports/final_model_selection.md` |
 | 확신도 기준 | `conf = 0.25` | 〃 |
+| 박스 겹침 기준 | `iou = 0.7` (코드에 따로 적지 않은 Ultralytics 기본값, 교과 8 평가와 같음) | Ultralytics 기본값 |
 | 클래스 | 0 leaf_paper · 1 plastic_stone_metal · 2 branch · 3 insect · 4 rubber_glove_unused · 5 disease_browning · 6 green_onion_pepper | `AI/detection-model/configs/dataset.yaml` = 모델 `names` |
-| 로딩 | 서버 시작 때 1번 (`lifespan` + `lru_cache`), 요청마다 재사용 | `ai-server/app/main.py`, `model.py` |
+| 로딩 | 서버 시작 때 1번 (`lifespan` + `lru_cache`), 요청마다 재사용. 동시 요청이 와도 추론은 한 번에 하나씩 (`predict_lock`) | `ai-server/app/main.py`, `model.py` |
 
 ### AI-01 상태 확인 `GET /health`
 

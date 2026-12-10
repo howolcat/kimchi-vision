@@ -1,9 +1,13 @@
+import threading
 import time
 from functools import lru_cache
 
 from ultralytics import YOLO
 
 from .config import CONF, IMGSZ, MODEL_NAME, MODEL_PATH
+
+# 모델 하나를 여러 요청(스레드)이 동시에 쓰지 않도록 잠금 → 추론은 한 번에 하나씩
+predict_lock = threading.Lock()
 
 
 @lru_cache(maxsize=1)
@@ -34,9 +38,10 @@ def predict(image):
     """
     model = get_model()
 
-    start = time.perf_counter()
-    result = model.predict(image, imgsz=IMGSZ, conf=CONF, verbose=False)[0]
-    inference_ms = round((time.perf_counter() - start) * 1000, 2)
+    with predict_lock:                      # 기다린 시간은 빼고 추론 시간만 잼
+        start = time.perf_counter()
+        result = model.predict(image, imgsz=IMGSZ, conf=CONF, verbose=False)[0]
+        inference_ms = round((time.perf_counter() - start) * 1000, 2)
 
     # 검출 박스 → JSON 으로 바꾸기
     detections = []
