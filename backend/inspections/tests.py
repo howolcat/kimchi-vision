@@ -1,3 +1,141 @@
-from django.test import TestCase
+"""
+[AI 검사 · 통계 테스트] 8회차 회귀 검증용 (python manage.py test)
+- API-05 추론 · API-07 상세 · API-08 원본 사진 · API-09 관리자 통계
+- AI 서버 대신 requests.post 를 가짜 응답으로 바꿔서 실행 (AI 서버 없이 실행 가능)
+- 원본 사진은 임시 폴더에 저장 (실제 media/ 를 건드리지 않음)
+"""
+import tempfile
+from io import BytesIO
+from unittest import mock
 
-# Create your tests here.
+import requests
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from dashboard.models import InspectionMart, LakehouseRaw
+
+from .models import AIModel, DetectionBox, Device, InferenceAttempt, InferenceResult
+
+THREE_BOXES = [
+    {"label": "plastic_stone_metal", "confidence": 0.91, "bbox": [1, 1, 10, 10]},
+    {"label": "plastic_stone_metal", "confidence": 0.85, "bbox": [20, 20, 30, 30]},
+    {"label": "insect", "confidence": 0.77, "bbox": [40, 40, 50, 50]},
+]
+
+
+def make_image():
+    """64 × 64 JPEG 업로드 파일"""
+    buffer = BytesIO()
+    Image.new("RGB", (64, 64), "white").save(buffer, "JPEG")
+    return SimpleUploadedFile("sample.jpg", buffer.getvalue(), content_type="image/jpeg")
+
+
+def fake_ai(detections, model_name="kimchi-yolo11-exp001"):
+    """FastAPI /predict 의 정상 응답처럼 보이는 가짜 응답"""
+    response = mock.Mock()
+    response.json.return_value = {
+        "file_name": "sample.jpg", "width": 64, "height": 64,
+        "detections": detections, "model_name": model_name, "inference_ms": 85.3,
+    }
+    return response
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+@mock.patch("ai_gateway.services.requests.post")      # 모든 테스트에서 AI 서버 호출을 가짜로 바꿈 → post 인자로 받음
+class InferenceApiTests(APITestCase):
+
+    def setUp(self):
+        Device.objects.create(code="upload", name="웹 업로드", type="upload")
+        AIModel.objects.create(model_key="kimchi-yolo11-exp001", name="YOLO11 exp001", imgsz=1280, conf=0.25)
+        self.user = User.objects.create_user(username="user01", password="1234")
+        self.client.force_authenticate(self.user)
+
+    def test_ng_three_boxes(self, post):
+        """이물 3개 → NG, 결과 1건 · 상세 3건 · 원본 1건 · 마트 1건"""
+        post.return_value = fake_ai(THREE_BOXES)
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(InferenceAttempt.objects.get().status, "SUCCESS")
+        result = InferenceResult.objects.get()
+        self.assertEqual((result.decision, result.confidence, result.box_count), ("NG", 0.91, 3))
+        self.assertEqual(DetectionBox.objects.count(), 3)
+        self.assertEqual(LakehouseRaw.objects.count(), 1)
+        self.assertEqual(InspectionMart.objects.get().label_counts, {"plastic_stone_metal": 2, "insect": 1})
+
+    def test_ok_empty_detections(self, post):
+        """빈 검출 목록 → OK, 확신도 NULL, 상세 0건 (서버 장애와 구분)"""
+        post.return_value = fake_ai([])
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 200)
+        result = InferenceResult.objects.get()
+        self.assertEqual((result.decision, result.confidence, result.box_count), ("OK", None, 0))
+
+    def test_ai_server_down(self, post):
+        """AI 서버 연결 실패 → 503, FAILED 로 기록, 결과는 없음 (가짜 OK/NG 저장 안 함)"""
+        post.side_effect = requests.ConnectionError("Connection refused")
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(InferenceAttempt.objects.get().status, "FAILED")
+        self.assertEqual(InferenceResult.objects.count(), 0)
+
+    def test_wrong_model_name(self, post):
+        """다른 모델이 응답 → 503, FAILED"""
+        post.return_value = fake_ai([], model_name="other-model")
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(InferenceAttempt.objects.get().status, "FAILED")
+
+    def test_not_an_image(self, post):
+        """이미지가 아닌 파일 → 400, 기록 없음, AI 서버도 부르지 않음"""
+        text_file = SimpleUploadedFile("note.jpg", b"not image", content_type="image/jpeg")
+        response = self.client.post("/inspections/api/inference/", {"image": text_file})
+
+        self.assertEqual(response.status_code, 400)
+        post.assert_not_called()
+        self.assertEqual(InferenceAttempt.objects.count(), 0)
+
+    def test_login_required(self, post):
+        """로그인 없이 추론 → 401"""
+        self.client.force_authenticate(None)
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_other_user_record_hidden(self, post):
+        """남의 검사 상세 · 원본 사진 → 404, 내 목록에도 안 보임"""
+        post.return_value = fake_ai(THREE_BOXES)
+        self.client.post("/inspections/api/inference/", {"image": make_image()})
+        attempt_id = InferenceAttempt.objects.get().id
+
+        self.client.force_authenticate(User.objects.create_user(username="user02", password="1234"))
+
+        self.assertEqual(self.client.get(f"/inspections/api/attempts/{attempt_id}/").status_code, 404)
+        self.assertEqual(self.client.get(f"/inspections/api/attempts/{attempt_id}/image/").status_code, 404)
+        self.assertEqual(self.client.get("/inspections/api/attempts/").data, [])
+
+    def test_stats_admin_only(self, post):
+        """관리자 통계 : 일반 회원 403 · 로그인 없음 401"""
+        self.assertEqual(self.client.get("/dashboard/api/stats/").status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/dashboard/api/stats/").status_code, 401)
+
+    def test_stats_kpi(self, post):
+        """NG · OK · 실패 1건씩 → 전체 3 · 불량률 50.0 · 실패율 33.33 · 평균 85.3 ms (10 KPI정의서)"""
+        # 목록을 주면 호출할 때마다 차례대로 돌려줌 (예외는 발생시킴) → NG · OK · 실패
+        post.side_effect = [fake_ai(THREE_BOXES), fake_ai([]), requests.ConnectionError("Connection refused")]
+        for _ in range(3):
+            self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.user.is_staff = True
+        self.user.save()
+        data = self.client.get("/dashboard/api/stats/").data
+
+        self.assertEqual(data["summary"], {"total": 3, "ng_rate": 50.0, "fail_rate": 33.33, "avg_inference_ms": 85.3})
+        self.assertEqual({row["label"]: row["count"] for row in data["labels"]}, {"plastic_stone_metal": 2, "insect": 1})
