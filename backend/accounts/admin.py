@@ -1,8 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from dashboard.models import InspectionMart, LakehouseRaw
-from inspections.models import AIModel, DetectionBox, Device, InferenceAttempt, InferenceResult
+from dashboard.models import DashInspectionMart, DashLakehouseRaw
+from inspections.models import InspAIModel, InspDetectionBox, InspDevice, InspInferenceAttempt, InspInferenceResult
 
 from .models import User
 
@@ -19,10 +19,10 @@ admin.site.register(User, UserAdmin)
 
 # ------------------------------
 # 기록 테이블 공통 : 보기만 가능 (추가 · 수정 · 삭제 불가)
-# 추론 기록 · 원본 · 마트는 서비스 코드(record_inference, build_mart)가 만든 값이라
+# 추론 기록 · 원본 · 마트는 서비스 코드(insp_record_inference, dash_build_mart)가 만든 값이라
 # 관리자가 손으로 고치면 원본과 통계가 서로 어긋남
 # ------------------------------
-class ReadOnlyAdmin(admin.ModelAdmin):
+class AccReadOnlyAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
@@ -36,44 +36,44 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 # ------------------------------
 # inspections : 장치 · AI 모델 (기준 정보, 수정 가능), 추론 시도 · 결과 · 박스 (보기 전용)
 # ------------------------------
-@admin.register(Device)
-class DeviceAdmin(admin.ModelAdmin):
+@admin.register(InspDevice)
+class AccDeviceAdmin(admin.ModelAdmin):
     list_display = ("id", "code", "name", "type", "created_at")
 
 
-@admin.register(AIModel)
-class AIModelAdmin(admin.ModelAdmin):
+@admin.register(InspAIModel)
+class AccAIModelAdmin(admin.ModelAdmin):
     list_display = ("id", "model_key", "name", "created_at")
 
 
-@admin.register(InferenceAttempt)
-class InferenceAttemptAdmin(ReadOnlyAdmin):
+@admin.register(InspInferenceAttempt)
+class AccInferenceAttemptAdmin(AccReadOnlyAdmin):
     list_display = ("id", "user", "device", "ai_model", "file_name", "status", "requested_at")
     list_filter = ("status", "device", "ai_model")
 
 
-class DetectionBoxInline(admin.TabularInline):
-    model = DetectionBox
+class AccDetectionBoxInline(admin.TabularInline):
+    model = InspDetectionBox
     extra = 0
 
 
-@admin.register(InferenceResult)
-class InferenceResultAdmin(ReadOnlyAdmin):
+@admin.register(InspInferenceResult)
+class AccInferenceResultAdmin(AccReadOnlyAdmin):
     list_display = ("id", "attempt", "decision", "confidence", "box_count", "inference_ms")
     list_filter = ("decision",)
-    inlines = [DetectionBoxInline]
+    inlines = [AccDetectionBoxInline]
 
 
 # ------------------------------
 # dashboard : 레이크하우스 원본 · 검사 마트 (보기 전용)
 # ------------------------------
-@admin.register(LakehouseRaw)
-class LakehouseRawAdmin(ReadOnlyAdmin):
+@admin.register(DashLakehouseRaw)
+class AccLakehouseRawAdmin(AccReadOnlyAdmin):
     list_display = ("id", "attempt", "object_uri", "file_sha256")
 
 
-@admin.register(InspectionMart)
-class InspectionMartAdmin(ReadOnlyAdmin):
+@admin.register(DashInspectionMart)
+class AccInspectionMartAdmin(AccReadOnlyAdmin):
     list_display = (
         "id", "attempt", "requested_at", "username", "device_code",
         "model_key", "status", "decision", "box_count",

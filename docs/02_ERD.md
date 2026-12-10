@@ -32,23 +32,23 @@
 
 | 테이블 | Django 앱 | DB 테이블명 | 한 줄의 의미 (Grain) |
 | --- | --- | --- | --- |
-| User (회원) | accounts | `accounts_user` | 회원 1명 |
-| Device (디바이스) | inspections | `inspections_device` | 장치 1대 (웹 업로드도 "upload" 장치 1대) |
-| AI Model (AI) | inspections | `inspections_aimodel` | 모델 1개 (`model_key` 기준) |
-| Inference Attempt (추론 시도) | inspections | `inspections_inferenceattempt` | 검사 요청 1회 (성공·실패 모두 기록) |
-| Inference Result (추론 결과) | inspections | `inspections_inferenceresult` | 성공한 추론 1회 |
-| Detection Box (상세 결과) | inspections | `inspections_detectionbox` | 검출된 이물 1개 |
-| Lakehouse Raw (레이크하우스 원본) | dashboard | `dashboard_lakehouseraw` | 업로드된 원본 이미지 1장 |
-| Inspection Mart (검사 마트) | dashboard | `dashboard_inspectionmart` | 검사 요청 1회 (실패 포함, 통계용으로 펼친 한 줄) |
+| User (회원) | accounts | `acc_user` | 회원 1명 |
+| Device (디바이스) | inspections | `insp_device` | 장치 1대 (웹 업로드도 "upload" 장치 1대) |
+| AI Model (AI) | inspections | `insp_ai_model` | 모델 1개 (`model_key` 기준) |
+| Inference Attempt (추론 시도) | inspections | `insp_inference_attempt` | 검사 요청 1회 (성공·실패 모두 기록) |
+| Inference Result (추론 결과) | inspections | `insp_inference_result` | 성공한 추론 1회 |
+| Detection Box (상세 결과) | inspections | `insp_detection_box` | 검출된 이물 1개 |
+| Lakehouse Raw (레이크하우스 원본) | dashboard | `dash_lakehouse_raw` | 업로드된 원본 이미지 1장 |
+| Inspection Mart (검사 마트) | dashboard | `dash_inspection_mart` | 검사 요청 1회 (실패 포함, 통계용으로 펼친 한 줄) |
 
 앱 구성 (앱을 역할별로 먼저 나누고, 모델은 그 앱이 쓰는 곳에 둠)
 
 | 앱 | 역할 | 모델 |
 | --- | --- | --- |
 | accounts | 회원가입과 로그인 | User |
-| inspections | 김치 사진을 받아 검사하고 기록을 남김 (검사 화면 `/`, 추론 API) | Device, AIModel, InferenceAttempt, InferenceResult, DetectionBox |
+| inspections | 김치 사진을 받아 검사하고 기록을 남김 (검사 화면 `/`, 추론 API) | InspDevice, InspAIModel, InspInferenceAttempt, InspInferenceResult, InspDetectionBox |
 | ai_gateway | AI 서버(FastAPI)에 이미지를 보내고 결과를 받아옴 (통로) | 없음 |
-| dashboard | 검사 데이터를 원본 · 마트로 정리하고 통계를 보여줌 | LakehouseRaw, InspectionMart |
+| dashboard | 검사 데이터를 원본 · 마트로 정리하고 통계를 보여줌 | DashLakehouseRaw, DashInspectionMart |
 
 ---
 

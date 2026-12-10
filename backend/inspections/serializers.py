@@ -1,11 +1,11 @@
 from rest_framework import serializers
-from .models import DetectionBox, InferenceAttempt, InferenceResult 
+from .models import InspDetectionBox, InspInferenceAttempt, InspInferenceResult
 
 # 업로드 최대 용량 (10MB)
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-class InferenceRequestSerializer(serializers.Serializer):
+class InspInferenceSerializer(serializers.Serializer):
     """
     AI 추론 요청 형식
 
@@ -25,30 +25,30 @@ class InferenceRequestSerializer(serializers.Serializer):
         return value
 
 
-class DetectionBoxSerializer(serializers.ModelSerializer):
+class InspDetectionBoxSerializer(serializers.ModelSerializer):
     """
     상세 결과(박스) 1개
     """
 
     class Meta:
-        model = DetectionBox
+        model = InspDetectionBox
         fields = ["label", "confidence", "x1", "y1", "x2", "y2"]
 
 
-class InferenceResultSerializer(serializers.ModelSerializer):
+class InspInferenceResultSerializer(serializers.ModelSerializer):
     """
     추론 결과 1건 + 딸린 박스 목록
-    - boxes : InferenceResult 의 related_name="boxes" 로 박스들을 가져옴 (중첩 Serializer)
+    - boxes : InspInferenceResult 의 related_name="boxes" 로 박스들을 가져옴 (중첩 Serializer)
     """
 
-    boxes = DetectionBoxSerializer(many=True, read_only=True)
+    boxes = InspDetectionBoxSerializer(many=True, read_only=True)
 
     class Meta:
-        model = InferenceResult
+        model = InspInferenceResult
         fields = ["decision", "confidence", "inference_ms", "boxes"]
 
 
-class AttemptListSerializer(serializers.ModelSerializer):
+class InspAttemptListSerializer(serializers.ModelSerializer):
     """
     검사 목록의 한 줄
     - decision, box_count 는 추론 결과에서 꺼냄
@@ -59,18 +59,18 @@ class AttemptListSerializer(serializers.ModelSerializer):
     box_count = serializers.IntegerField(source="result.box_count", default=None, read_only=True)
 
     class Meta:
-        model = InferenceAttempt
+        model = InspInferenceAttempt
         fields = ["id", "requested_at", "file_name", "status", "decision", "box_count"]
 
 
-class AttemptDetailSerializer(serializers.ModelSerializer):
+class InspAttemptDetailSerializer(serializers.ModelSerializer):
     """
     검사 1건 상세
     - result : 추론 결과 + 박스 (실패한 시도는 null)
     """
 
-    result = InferenceResultSerializer(read_only=True)
+    result = InspInferenceResultSerializer(read_only=True)
 
     class Meta:
-        model = InferenceAttempt
+        model = InspInferenceAttempt
         fields = ["id", "requested_at", "file_name", "status", "result"]

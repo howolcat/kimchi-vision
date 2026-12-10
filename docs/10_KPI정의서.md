@@ -4,8 +4,8 @@
 | --- | --- |
 | 버전 | v2.0 |
 | 작성일 | 2026-12-08 |
-| 계산 기준 테이블 | `dashboard_inspectionmart` (시도 1건당 1줄, 실패 포함) · 이물 종류는 `inspections_detectionbox` 도 가능 |
-| 사용처 | 관리자 통계 화면 (`/dashboard/`, `dashboard/services.py` `get_stats()`), 발표 자료 |
+| 계산 기준 테이블 | `dash_inspection_mart` (시도 1건당 1줄, 실패 포함) · 이물 종류는 `insp_detection_box` 도 가능 |
+| 사용처 | 관리자 통계 화면 (`/dash/`, `dashboard/services.py` `dash_get_stats()`), 발표 자료 |
 
 ---
 

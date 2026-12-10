@@ -2,14 +2,14 @@ import requests
 from django.conf import settings
 
 
-class AIServerError(Exception):
+class AigServerError(Exception):
     """
     AI 서버(FastAPI) 호출 실패
     - 서버가 꺼져 있음, 시간 초과, 오류 응답(4xx · 5xx), 형식이 잘못된 응답
     """
 
 
-def analyze_image(image_file):
+def aig_analyze_image(image_file):
     """
     [AI 분석] FastAPI 서버(ai-server/)에 이미지를 보내고, 받은 검출 결과로 OK/NG 를 판정
 
@@ -38,7 +38,7 @@ def analyze_image(image_file):
         response.raise_for_status()
     except requests.RequestException as error:
         # 연결 실패 · 시간 초과 · 오류 응답(4xx · 5xx)
-        raise AIServerError(str(error)) from error
+        raise AigServerError(str(error)) from error
 
     # 2️⃣ 응답 검증 · 변환 (필드가 없거나 모양이 다르면 실패로 처리)
     try:
@@ -59,11 +59,11 @@ def analyze_image(image_file):
         width = int(data["width"])
         height = int(data["height"])
     except (ValueError, KeyError, TypeError) as error:
-        raise AIServerError(f"AI 서버 응답 형식이 올바르지 않습니다: {error!r}") from error
+        raise AigServerError(f"AI 서버 응답 형식이 올바르지 않습니다: {error!r}") from error
 
     # 기록에는 settings.AI_MODEL_KEY 모델로 저장되므로, 다른 모델이 답했으면 실패로 처리
     if model_name != settings.AI_MODEL_KEY:
-        raise AIServerError(f"AI 서버 모델이 설정과 다릅니다: {model_name} (AI_MODEL_KEY = {settings.AI_MODEL_KEY})")
+        raise AigServerError(f"AI 서버 모델이 설정과 다릅니다: {model_name} (AI_MODEL_KEY = {settings.AI_MODEL_KEY})")
 
     # 3️⃣ 업무 판정 (OK/NG) : 이물로 볼 검출만 골라서 판정
     defects = [d for d in detections if d["label"] not in settings.NOT_DEFECT_CLASSES]

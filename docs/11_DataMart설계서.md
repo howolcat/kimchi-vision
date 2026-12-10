@@ -4,7 +4,7 @@
 | --- | --- |
 | 버전 | v2.0 |
 | 작성일 | 2026-12-08 |
-| 구현 | 테이블 `dashboard_inspectionmart` · 함수 `dashboard/services.py` 의 `build_mart()` |
+| 구현 | 테이블 `dash_inspection_mart` · 함수 `dashboard/services.py` 의 `dash_build_mart()` |
 
 ---
 
@@ -28,10 +28,10 @@
 | 저장 단위 (Grain) | **검사 요청 1회당 1줄 (실패 포함)** |
 | 분석 기준 (Dimension) | 날짜(`requested_at`), 장치(`device_code`), 모델(`model_key`), 회원(`username`), 상태(`status`), 판정(`decision`) |
 | 측정값 (Measure) | `box_count`, `max_confidence`, `inference_ms`, `label_counts` |
-| 생성 방식 | 검사를 저장할 때 바로 `build_mart(attempt)` 호출 (실시간) |
+| 생성 방식 | 검사를 저장할 때 바로 `dash_build_mart(attempt)` 호출 (실시간) |
 | 재생성 | 같은 시도로 다시 부르면 덮어씀 (`update_or_create`) |
 | 저장 위치 | 운영 DB 안의 테이블 (지금 SQLite, 8회차에 PostgreSQL 전환 예정) |
-| 활용 | 관리자 통계 API(`/dashboard/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
+| 활용 | 관리자 통계 API(`/dash/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
 | 검증 기준 | 마트 행 수 = 추론 시도 행 수, 마트 `box_count` 합 = 상세 결과 행 수 (13 데이터검증시나리오) |
 
 교과와의 차이
@@ -64,9 +64,9 @@
 
 | 통계 | ORM |
 | --- | --- |
-| 일별 검사 · 불량 · 실패 수 | `InspectionMart.objects.annotate(day=TruncDate("requested_at")).values("day").annotate(total=Count("id"), ng=Count("id", filter=Q(decision="NG")), failed=Count("id", filter=Q(status="FAILED")))` |
-| 장치별 검사 수 | `InspectionMart.objects.values("device_code").annotate(total=Count("id"))` |
-| 모델별 평균 추론 시간 | `InspectionMart.objects.values("model_key").annotate(avg_ms=Avg("inference_ms"))` |
+| 일별 검사 · 불량 · 실패 수 | `DashInspectionMart.objects.annotate(day=TruncDate("requested_at")).values("day").annotate(total=Count("id"), ng=Count("id", filter=Q(decision="NG")), failed=Count("id", filter=Q(status="FAILED")))` |
+| 장치별 검사 수 | `DashInspectionMart.objects.values("device_code").annotate(total=Count("id"))` |
+| 모델별 평균 추론 시간 | `DashInspectionMart.objects.values("model_key").annotate(avg_ms=Avg("inference_ms"))` |
 
 `TruncDate` 는 `settings.TIME_ZONE`(Asia/Seoul) 기준으로 날짜를 자릅니다. 계산 규칙은 10 KPI정의서를 따릅니다.
 
@@ -76,8 +76,8 @@
 
 | 층 | 우리 프로젝트 | 내용 |
 | --- | --- | --- |
-| 원본 (Bronze) | `dashboard_lakehouseraw` + `media/raw/` 이미지 파일 | 들어온 그대로 (위치 · 해시 · 업로드 정보) |
+| 원본 (Bronze) | `dash_lakehouse_raw` + `media/raw/` 이미지 파일 | 들어온 그대로 (위치 · 해시 · 업로드 정보) |
 | 정제 (Silver) | 운영 테이블 (추론 시도 · 결과 · 박스) | 컬럼 · 자료형을 정리해 나눠 저장 |
-| 마트 (Gold) | `dashboard_inspectionmart` | 통계용으로 한 줄에 펼침 |
+| 마트 (Gold) | `dash_inspection_mart` | 통계용으로 한 줄에 펼침 |
 
 - 교과 실습은 Bronze · Silver · Gold 를 **파일**(jsonl · parquet)로 만들지만, 우리는 원본 · 마트를 **DB 테이블**로 두었습니다. 웹 서비스에서 바로 조회하기 위해서입니다.

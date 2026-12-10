@@ -2,16 +2,16 @@ from collections import Counter
 
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncDate 
-from inspections.models import DetectionBox, InferenceAttempt, InferenceResult
+from inspections.models import InspDetectionBox, InspInferenceAttempt, InspInferenceResult
 
-from .models import InspectionMart
+from .models import DashInspectionMart
 
 
-def build_mart(attempt: InferenceAttempt) -> InspectionMart:
+def dash_build_mart(attempt: InspInferenceAttempt) -> DashInspectionMart:
     """
     [마트 만들기] 추론 시도 1건 → 검사 마트 1줄
 
-    - 여러 테이블(추론 시도 · User · Device · AI · 추론 결과 · 상세 결과)의 값을
+    - 여러 테이블(추론 시도 · User · InspDevice · AI · 추론 결과 · 상세 결과)의 값을
       한 줄로 펼쳐서 저장합니다.
     - 같은 시도로 다시 부르면 새로 만들지 않고 덮어씁니다. (update_or_create)
     - 실패한 시도는 결과 쪽 컬럼이 전부 NULL 입니다.
@@ -24,7 +24,7 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
     if result is not None:
         label_counts = dict(Counter(result.boxes.values_list("label", flat=True)))
 
-    mart, _ = InspectionMart.objects.update_or_create(
+    mart, _ = DashInspectionMart.objects.update_or_create(
         attempt=attempt,
         defaults={
             "requested_at": attempt.requested_at,
@@ -42,7 +42,7 @@ def build_mart(attempt: InferenceAttempt) -> InspectionMart:
     )
     return mart
 
-def get_stats():
+def dash_get_stats():
     """
     [관리자 통계] F-13 ~ F-15 (10 KPI정의서 기준)
 
@@ -52,14 +52,14 @@ def get_stats():
     - 분모가 0 이면 비율은 None (화면에서 N/A)
     """
 
-    marts = InspectionMart.objects.all()
+    marts = DashInspectionMart.objects.all()
 
     # 요약 · 일별에서 똑같이 쓰는 건수 계산
     counts = {
         "total": Count("id"),
-        "ok": Count("id", filter=Q(decision=InferenceResult.Decision.OK)),
-        "ng": Count("id", filter=Q(decision=InferenceResult.Decision.NG)),
-        "failed": Count("id", filter=Q(status=InferenceAttempt.Status.FAILED)),
+        "ok": Count("id", filter=Q(decision=InspInferenceResult.Decision.OK)),
+        "ng": Count("id", filter=Q(decision=InspInferenceResult.Decision.NG)),
+        "failed": Count("id", filter=Q(status=InspInferenceAttempt.Status.FAILED)),
     }
 
     # 1️⃣ 요약 (F-14) : SQL 한 번으로 건수 + 평균 (Avg 는 실패 건 NULL 을 자동으로 뺌)
@@ -77,6 +77,6 @@ def get_stats():
     daily = marts.annotate(day=TruncDate("requested_at")).values("day").annotate(**counts).order_by("-day")
 
     # 3️⃣ 이물 종류별 (F-15) : DB 가 바로 세서 빠름
-    labels = DetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count", "label")
+    labels = InspDetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count", "label")
 
     return {"summary": summary, "daily": list(daily), "labels": list(labels)}

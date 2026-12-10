@@ -2,7 +2,7 @@
 // 브라우저에 저장한 JWT 지우기 (로그아웃 · 만료된 토큰)
 // (login.js, auth.js 에서 같이 사용)
 // ------------------------------
-function clearTokens() {
+function com_clear_tokens() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
 }
@@ -57,15 +57,15 @@ api.interceptors.response.use(
 
         try {
             // api 가 아닌 axios 로 보냄 → 이 인터셉터를 다시 타지 않음
-            const response = await axios.post("/accounts/api/token/refresh/", { refresh });
+            const response = await axios.post("/acc/api/token/refresh/", { refresh });
             localStorage.setItem("access_token", response.data.access);
 
             // 원래 요청을 다시 보냄 (요청 인터셉터가 새 Access Token 을 헤더에 넣음)
             return api(config);
         } catch (refreshError) {
             // Refresh Token 도 만료 · 잘못됨 → 다시 로그인해야 함
-            clearTokens();
-            location.replace("/accounts/login/");
+            com_clear_tokens();
+            location.replace("/acc/login/");
             return Promise.reject(error);
         }
     }
@@ -75,7 +75,7 @@ api.interceptors.response.use(
 // 에러 응답에서 사람이 읽을 메시지 꺼내기
 // 예: {"username": ["이미 사용 중인 아이디입니다."]} → "이미 사용 중인 아이디입니다."
 // ------------------------------
-function getErrorMessage(error) {
+function com_get_error_message(error) {
     const data = error.response?.data;
 
     if (!data) {
@@ -95,10 +95,10 @@ function getErrorMessage(error) {
 }
 // ------------------------------
 // 사용자가 정한 글자(파일명 등)를 HTML 에 넣기 전에 바꾸기 (XSS 방지)
-// 예: escapeHtml("<b>a</b>") → "&lt;b&gt;a&lt;/b&gt;" → 화면에 <b>a</b> 글자 그대로 보임
+// 예: com_escape_html("<b>a</b>") → "&lt;b&gt;a&lt;/b&gt;" → 화면에 <b>a</b> 글자 그대로 보임
 // (history.js, inference.js 에서 같이 사용)
 // ------------------------------
-function escapeHtml(text) {
+function com_escape_html(text) {
     return String(text)
         .replaceAll("&", "&amp;")   // & 를 가장 먼저 (뒤에서 만든 &lt; 의 & 가 다시 바뀌지 않게)
         .replaceAll("<", "&lt;")
@@ -110,20 +110,20 @@ function escapeHtml(text) {
 // 로그인 확인이 끝났다고 다른 JS 에 알리기
 // auth.js 가 보내고 → history.js · dashboard.js 가 받아서 데이터를 불러옴
 // ------------------------------
-function notifyAuthChanged() {
+function com_notify_auth_changed() {
     document.dispatchEvent(new CustomEvent("auth:changed"));
 }
 
 // 전역으로 사용 가능하게 등록
 window.api = api;
-window.getErrorMessage = getErrorMessage;
-window.notifyAuthChanged = notifyAuthChanged;
+window.com_get_error_message = com_get_error_message;
+window.com_notify_auth_changed = com_notify_auth_changed;
 
 // ------------------------------
 // 0~1 값을 % 로 표시
-// 예: toPercent(0.9375) → "93.8%"
+// 예: com_to_percent(0.9375) → "93.8%"
 // (inference.js, history.js 에서 같이 사용)
 // ------------------------------
-function toPercent(value) {
+function com_to_percent(value) {
     return `${(Number(value || 0) * 100).toFixed(1)}%`;
 }

@@ -175,5 +175,5 @@ python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응�
 
 - `*.pt`, `*.jpg`, `db.sqlite3`, `media/`, `.venv/`, `.env` 는 `.gitignore` 로 제외합니다.
 - `SECRET_KEY` 는 코드에 두지 않고 `backend/.env` 의 `DJANGO_SECRET_KEY` 로 읽습니다. (JWT 서명 키라 공개되면 토큰을 위조할 수 있음)
-- 원본 김치 사진은 `/media/` 로 공개하지 않고, 로그인한 본인만 `/inspections/api/attempts/<id>/image/` 로 볼 수 있습니다.
+- 원본 김치 사진은 `/media/` 로 공개하지 않고, 로그인한 본인만 `/insp/api/attempts/<id>/image/` 로 볼 수 있습니다.
 - 커밋 전에 `git status --ignored` 로 모델 · DB · 사진이 무시되고 있는지 확인합니다.

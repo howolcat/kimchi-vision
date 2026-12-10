@@ -4,7 +4,7 @@
 {% block title %}로그인{% endblock %}
 
 {% block content %}
-<!-- 로그인 화면 : 성공하면 JWT 저장 → 추론 화면(/inspections/) 으로 이동 -->
+<!-- 로그인 화면 : 성공하면 JWT 저장 → 추론 화면(/insp/) 으로 이동 -->
 <section class="result-box auth-page">
     <h2>로그인</h2>
 
@@ -17,7 +17,7 @@
         </div>
     </div>
 
-    <p class="hint">계정이 없으신가요? <a href="{% url 'signup-page' %}">회원가입</a></p>
+    <p class="hint">계정이 없으신가요? <a href="{% url 'acc_signup_page' %}">회원가입</a></p>
 </section>
 {% endblock %}
 

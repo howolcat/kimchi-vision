@@ -8,7 +8,7 @@ from django.utils import timezone
 # 기준 정보 (먼저 등록해 두고 계속 재사용)
 # ─────────────────────────────────────────────
 
-class Device(models.Model):
+class InspDevice(models.Model):
     """
     [디바이스] 장치 1대당 1줄
     - 웹 업로드도 "upload" 장치 1대로 등록해서 씁니다.
@@ -26,12 +26,13 @@ class Device(models.Model):
     class Meta:
         verbose_name = "디바이스"
         verbose_name_plural = "디바이스"
+        db_table = "insp_device"
 
     def __str__(self):
         return f"{self.code} ({self.name})"
 
 
-class AIModel(models.Model):
+class InspAIModel(models.Model):
     """
     [AI 모델] 모델 1개(model_key)당 1줄
     """
@@ -43,6 +44,7 @@ class AIModel(models.Model):
     class Meta:
         verbose_name = "AI 모델"
         verbose_name_plural = "AI 모델"
+        db_table = "insp_ai_model"
 
     def __str__(self):
         return self.model_key
@@ -52,7 +54,7 @@ class AIModel(models.Model):
 # 검사 기록 (추론 시도 1회를 중심으로 붙음)
 # ─────────────────────────────────────────────
 
-class InferenceAttempt(models.Model):
+class InspInferenceAttempt(models.Model):
     """
     [추론 시도] 검사 요청 1회당 1줄
     - 성공해도, 실패해도 1줄 남습니다.
@@ -69,13 +71,13 @@ class InferenceAttempt(models.Model):
         verbose_name="회원",
     )
     device = models.ForeignKey(
-        Device,
+        InspDevice,
         on_delete=models.PROTECT,
         related_name="attempts",
         verbose_name="디바이스",
     )
     ai_model = models.ForeignKey(
-        AIModel,
+        InspAIModel,
         on_delete=models.PROTECT,
         related_name="attempts",
         verbose_name="AI 모델",
@@ -88,6 +90,7 @@ class InferenceAttempt(models.Model):
     class Meta:
         verbose_name = "추론 시도"
         verbose_name_plural = "추론 시도"
+        db_table = "insp_inference_attempt"
         ordering = ["-requested_at"]
         constraints = [
             models.CheckConstraint(
@@ -100,7 +103,7 @@ class InferenceAttempt(models.Model):
         return f"#{self.pk} {self.file_name} ({self.status})"
 
 
-class InferenceResult(models.Model):
+class InspInferenceResult(models.Model):
     """
     [추론 결과] 성공한 추론 1회당 1줄
     - 실패한 시도에는 결과가 없습니다. (추론 시도 : 추론 결과 = 1 : 0..1)
@@ -113,7 +116,7 @@ class InferenceResult(models.Model):
     attempt_id: int  # attempt 의 실제 컬럼 (Django 가 자동 생성, 편집기 타입 표시용)
 
     attempt = models.OneToOneField(
-        InferenceAttempt,
+        InspInferenceAttempt,
         on_delete=models.CASCADE,
         related_name="result",
         verbose_name="추론 시도",
@@ -126,6 +129,7 @@ class InferenceResult(models.Model):
     class Meta:
         verbose_name = "추론 결과"
         verbose_name_plural = "추론 결과"
+        db_table = "insp_inference_result"
         constraints = [
             models.CheckConstraint(
                 condition=Q(decision__in=["OK", "NG"]),
@@ -141,14 +145,14 @@ class InferenceResult(models.Model):
         return f"시도 #{self.attempt_id} → {self.decision}"
 
 
-class DetectionBox(models.Model):
+class InspDetectionBox(models.Model):
     """
     [상세 결과] 검출된 이물 1개당 1줄
     - 좌표는 원본 이미지 기준 픽셀, (x1, y1) 왼쪽 위 / (x2, y2) 오른쪽 아래
     """
 
     result = models.ForeignKey(
-        InferenceResult,
+        InspInferenceResult,
         on_delete=models.CASCADE,
         related_name="boxes",
         verbose_name="추론 결과",
@@ -163,6 +167,7 @@ class DetectionBox(models.Model):
     class Meta:
         verbose_name = "상세 결과"
         verbose_name_plural = "상세 결과"
+        db_table = "insp_detection_box"
         constraints = [
             models.CheckConstraint(
                 condition=Q(confidence__gte=0) & Q(confidence__lte=1),

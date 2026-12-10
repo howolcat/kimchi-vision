@@ -18,8 +18,8 @@ const CLASS_COLORS = {
 };
 
 // boxes : [{ label, confidence, bbox: [x1, y1, x2, y2] }]
-function drawBoxes(boxes) {
-    clearBoxes();
+function insp_draw_boxes(boxes) {
+    insp_clear_boxes();
 
     const imageBox = document.getElementById("imageBox");
     const image = document.getElementById("imagePreview");
@@ -53,7 +53,7 @@ function drawBoxes(boxes) {
         el.style.height = `${(((y2 - y1) * scale) / boxH) * 100}%`;
 
         const label = document.createElement("span");
-        label.textContent = `${b.label} ${toPercent(b.confidence)}`;
+        label.textContent = `${b.label} ${com_to_percent(b.confidence)}`;
         label.style.background = color;
         el.appendChild(label);
         imageBox.appendChild(el);
@@ -72,6 +72,6 @@ function drawBoxes(boxes) {
 }
 
 // 그려둔 박스 모두 지우기
-function clearBoxes() {
+function insp_clear_boxes() {
     document.querySelectorAll("#imageBox .bbox").forEach((el) => el.remove());
 }

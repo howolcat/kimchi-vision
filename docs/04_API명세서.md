@@ -48,15 +48,15 @@
 
 | API ID | 기능 ID | Method | 주소 | 권한 | 설명 |
 | --- | --- | --- | --- | --- | --- |
-| API-01 | F-01 | POST | `/accounts/api/signup/` | 누구나 | 회원가입 |
-| API-02 | F-02 | POST | `/accounts/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
-| API-03 | F-02 | POST | `/accounts/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
-| API-04 | F-03 | GET | `/accounts/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
-| API-05 | F-05 · F-06 · F-07 · F-08 | POST | `/inspections/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
-| API-06 | F-09 | GET | `/inspections/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
-| API-07 | F-09 | GET | `/inspections/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
-| API-08 | F-10 | GET | `/inspections/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
-| API-09 | F-13 · F-14 · F-15 | GET | `/dashboard/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
+| API-01 | F-01 | POST | `/acc/api/signup/` | 누구나 | 회원가입 |
+| API-02 | F-02 | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
+| API-03 | F-02 | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
+| API-04 | F-03 | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
+| API-05 | F-05 · F-06 · F-07 · F-08 | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
+| API-06 | F-09 | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
+| API-07 | F-09 | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
+| API-08 | F-10 | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
+| API-09 | F-13 · F-14 · F-15 | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
 | AI-01 | F-05 | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
 | AI-02 | F-05 | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
 
@@ -66,7 +66,7 @@
 
 ## 4. 업무 API 상세 (브라우저 → Django)
 
-### API-01 회원가입 `POST /accounts/api/signup/`
+### API-01 회원가입 `POST /acc/api/signup/`
 
 요청
 ```json
@@ -91,7 +91,7 @@
 }
 ```
 
-### API-02 로그인 (JWT 발급) `POST /accounts/api/token/`
+### API-02 로그인 (JWT 발급) `POST /acc/api/token/`
 
 Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 
@@ -110,7 +110,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "No active account found with the given credentials" }
 ```
 
-### API-03 access 재발급 `POST /accounts/api/token/refresh/`
+### API-03 access 재발급 `POST /acc/api/token/refresh/`
 
 요청
 ```json
@@ -127,7 +127,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "Token is invalid", "code": "token_not_valid" }
 ```
 
-### API-04 내 정보 `GET /accounts/api/me/`
+### API-04 내 정보 `GET /acc/api/me/`
 
 응답 200
 ```json
@@ -142,7 +142,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 | 토큰 없음 | `{"detail": "자격 인증 데이터가 제공되지 않았습니다."}` |
 | 만료 · 위조 | `{"detail": "Given token not valid for any token type", "code": "token_not_valid", ...}` |
 
-### API-05 AI 추론 `POST /inspections/api/inference/`
+### API-05 AI 추론 `POST /insp/api/inference/`
 
 요청: `multipart/form-data`
 
@@ -152,9 +152,9 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 
 처리 순서
 1. 이미지 검사 (아니면 400)
-2. `ai_gateway.analyze_image()` → FastAPI `POST /predict` 에 **원본 파일 그대로** 전송 (AI-02)
+2. `ai_gateway.aig_analyze_image()` → FastAPI `POST /predict` 에 **원본 파일 그대로** 전송 (AI-02)
 3. 응답 검증 · 변환 → **Django 가 OK/NG 판정** (6장)
-4. `record_inference()` → 추론 시도 · 원본 · 결과 · 박스 · 마트 저장 (실패도 저장)
+4. `insp_record_inference()` → 추론 시도 · 원본 · 결과 · 박스 · 마트 저장 (실패도 저장)
 
 응답 200
 ```json
@@ -192,7 +192,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요." }
 ```
 
-### API-06 내 검사 목록 `GET /inspections/api/attempts/`
+### API-06 내 검사 목록 `GET /insp/api/attempts/`
 
 - 로그인한 회원 **본인의 기록만**, 최신순 50건
 - 실패한 시도는 `decision` · `box_count` 가 `null`
@@ -209,7 +209,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 ]
 ```
 
-### API-07 검사 상세 `GET /inspections/api/attempts/<id>/`
+### API-07 검사 상세 `GET /insp/api/attempts/<id>/`
 
 응답 200 (성공한 검사)
 ```json
@@ -232,13 +232,13 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 - 실패한 검사는 `"result": null`
 - **다른 회원의 번호면 404** — 403을 주면 "그 번호의 기록이 있다"는 사실이 알려지므로, 처음부터 본인 기록 안에서만 찾습니다.
 
-### API-08 검사 원본 사진 `GET /inspections/api/attempts/<id>/image/`
+### API-08 검사 원본 사진 `GET /insp/api/attempts/<id>/image/`
 
 - 응답: 이미지 파일 (`image/jpeg` 등). 레이크하우스 원본(`media/raw/...`)을 읽어서 돌려줌
 - 본인 기록이 아니면 404, 기록은 있는데 사진 파일이 없어도 404
 - 김치 사진은 NDA 자료라 `/media/` 로 공개하지 않고 **이 API로만** 봅니다. `<img src>` 는 토큰을 못 보내므로, 화면은 axios 로 `blob` 을 받아 `URL.createObjectURL()` 로 표시합니다.
 
-### API-09 관리자 통계 `GET /dashboard/api/stats/`
+### API-09 관리자 통계 `GET /dash/api/stats/`
 
 응답 200 (계산 기준은 10 KPI정의서)
 ```json
@@ -267,17 +267,17 @@ sequenceDiagram
     participant B as 브라우저 (login.js · api.js)
     participant D as Django (Simple JWT)
 
-    B->>D: POST /accounts/api/token/ (ID · PW)
+    B->>D: POST /acc/api/token/ (ID · PW)
     D-->>B: 200 access(10분) · refresh(7일)
     Note over B: localStorage 에 access_token · refresh_token 저장
 
-    B->>D: GET /accounts/api/me/ + Authorization: Bearer access
+    B->>D: GET /acc/api/me/ + Authorization: Bearer access
     D-->>B: 200 내 정보
 
     Note over B,D: 10분이 지나 access 만료
-    B->>D: GET /inspections/api/attempts/ + Bearer (만료)
+    B->>D: GET /insp/api/attempts/ + Bearer (만료)
     D-->>B: 401
-    B->>D: POST /accounts/api/token/refresh/ (refresh)
+    B->>D: POST /acc/api/token/refresh/ (refresh)
     D-->>B: 200 새 access
     B->>D: 원래 요청을 1번만 다시 (새 Bearer)
     D-->>B: 200
@@ -291,13 +291,13 @@ sequenceDiagram
 | 토큰 전송 | 모든 `api` 요청에 `Authorization: Bearer` 자동 첨부 | `api.js` 요청 인터셉터 |
 | 자동 재발급 | **401일 때만**, 요청 1개당 **1번만** (`_retry` 표시) | `api.js` 응답 인터셉터 |
 | 재발급 안 함 | 403 · 503 등 다른 에러, `/api/token/` 요청 자체(비밀번호 틀림) | 〃 |
-| 재발급 실패 | 토큰 2개 삭제 → `/accounts/login/` | 〃 |
-| 로그아웃 | 토큰 2개 삭제 → `/accounts/login/` (서버 호출 없음) | `auth.js` |
+| 재발급 실패 | 토큰 2개 삭제 → `/acc/login/` | 〃 |
+| 로그아웃 | 토큰 2개 삭제 → `/acc/login/` (서버 호출 없음) | `auth.js` |
 | 서버 인증 방식 | `JWTAuthentication` 만 사용. `/admin/` 은 Django 세션 (따로 동작) | `settings.REST_FRAMEWORK` |
 
 알려진 한계
 - 기본 로그아웃은 브라우저에서 토큰을 지울 뿐이라, 지우기 전에 복사해 둔 access 는 만료(최대 10분)까지 쓸 수 있습니다. 더 막으려면 Simple JWT 의 refresh 블랙리스트를 씁니다. (심화)
-- 토큰을 `localStorage` 에 두므로 XSS 에 약합니다. 사용자 입력(파일명)은 `escapeHtml()` 로 바꾼 뒤 화면에 넣습니다. (06 실행검증및연결도)
+- 토큰을 `localStorage` 에 두므로 XSS 에 약합니다. 사용자 입력(파일명)은 `com_escape_html()` 로 바꾼 뒤 화면에 넣습니다. (06 실행검증및연결도)
 
 ---
 
@@ -376,7 +376,7 @@ sequenceDiagram
 
 ## 7. Django ↔ FastAPI 처리 규칙
 
-구현: `backend/ai_gateway/services.py` 의 `analyze_image()`
+구현: `backend/ai_gateway/services.py` 의 `aig_analyze_image()`
 
 | 단계 | 내용 |
 | --- | --- |
@@ -385,7 +385,7 @@ sequenceDiagram
 | ③ 응답 검증 | `detections` 의 `label` · `confidence` · `bbox`(숫자 4개), `model_name`, `inference_ms`, `width`, `height` 가 모두 있어야 함. `model_name` 은 `settings.AI_MODEL_KEY` 와 같아야 함, `confidence` 는 0 ~ 1 |
 | ④ 판정 | 01 기능정의서 4장 판정 규칙 (`settings.NOT_DEFECT_CLASSES` 기준) |
 
-실패 구분 — 모두 `AIServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 503
+실패 구분 — 모두 `AigServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 503
 
 | 실패 | `error_message` 예 |
 | --- | --- |

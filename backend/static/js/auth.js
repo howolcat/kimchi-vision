@@ -8,21 +8,21 @@
 // ==============================
 document.addEventListener("DOMContentLoaded", async function () {
     // 로그인 화면으로 (replace : 뒤로 가기로 이 화면에 돌아오지 않게)
-    function goLogin() {
-        clearTokens();
-        location.replace("/accounts/login/");
+    function acc_go_login() {
+        com_clear_tokens();
+        location.replace("/acc/login/");
     }
 
-    document.getElementById("logoutBtn").addEventListener("click", goLogin);
+    document.getElementById("logoutBtn").addEventListener("click", acc_go_login);
 
     if (!localStorage.getItem("access_token")) {
-        goLogin();
+        acc_go_login();
         return;
     }
 
-    // GET /accounts/api/me/ ← api.js 가 Access Token 을 헤더에 붙여서 보냄
+    // GET /acc/api/me/ ← api.js 가 Access Token 을 헤더에 붙여서 보냄
     try {
-        const response = await api.get("/accounts/api/me/");
+        const response = await api.get("/acc/api/me/");
 
         document.getElementById("userName").textContent = response.data.username;
         document.getElementById("userBox").style.display = "block";
@@ -33,9 +33,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             dashboardLink.style.display = "inline";
         }
 
-        notifyAuthChanged();
+        com_notify_auth_changed();
     } catch (error) {
         console.error("로그인 확인 실패:", error.response?.data || error);
-        goLogin();
+        acc_go_login();
     }
 });

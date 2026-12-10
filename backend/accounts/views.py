@@ -5,33 +5,33 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .serializers import SignupSerializer
+from .serializers import AccSignupSerializer
 
-def login_page(request):
+def acc_login_page(request):
     """
     [로그인 화면]
-    GET /accounts/login/
+    GET /acc/login/
 
-    - 화면만 돌려줌. 로그인은 login.js → POST /accounts/api/token/ (JWT 발급)
+    - 화면만 돌려줌. 로그인은 login.js → POST /acc/api/token/ (JWT 발급)
     """
     return render(request, "accounts/login.html")
 
 
-def signup_page(request):
+def acc_signup_page(request):
     """
     [회원가입 화면]
-    GET /accounts/signup/
+    GET /acc/signup/
 
-    - 화면만 돌려줌. 회원가입은 signup.js → POST /accounts/api/signup/
+    - 화면만 돌려줌. 회원가입은 signup.js → POST /acc/api/signup/
     """
     return render(request, "accounts/signup.html")
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
-def signup_api(request):
+def acc_signup_api(request):
     """
     [회원가입] 피그마 ③
-    POST /accounts/api/signup/
+    POST /acc/api/signup/
 
     요청 예시:
     {
@@ -46,7 +46,7 @@ def signup_api(request):
     """
 
     # 1️⃣ 요청 검사
-    serializer = SignupSerializer(data=request.data)
+    serializer = AccSignupSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
     # 2️⃣ 회원 생성
@@ -65,10 +65,10 @@ def signup_api(request):
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
-def me_api(request):
+def acc_me_api(request):
     """
     [내 정보] JWT 확인용
-    GET /accounts/api/me/
+    GET /acc/api/me/
 
     - Authorization: Bearer <access> 가 있어야 함 (없거나 만료 · 위조면 401)
     - request.user : JWTAuthentication 이 토큰을 검증하고 넣어준 회원

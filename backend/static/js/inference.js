@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // - 이미지를 불러왔을 때만 사용 가능
     //   (로그인은 auth.js 가 확인 → 안 했으면 이 화면에 들어올 수 없음)
     // ------------------------------
-    function updateInferButton() {
+    function insp_update_infer_button() {
         const hasImage = imageInput.files.length > 0;
         inferBtn.disabled = !hasImage;
         inferHint.textContent = hasImage ? "" : "파일 불러오기로 이미지를 먼저 선택해주세요.";
@@ -23,21 +23,21 @@ document.addEventListener("DOMContentLoaded", function () {
     // ------------------------------
     // ⑤ 파일 불러오기 → 숨겨둔 파일 선택창 열기
     // ------------------------------
-    fileBtn.addEventListener("click", function () {
+    fileBtn.addEventListener("click", function insp_open_file_dialog() {
         imageInput.click();
     });
 
     // ------------------------------
     // ① 자리에 미리보기
     // ------------------------------
-    imageInput.addEventListener("change", function () {
+    imageInput.addEventListener("change", function insp_preview_image() {
         const file = imageInput.files[0];
 
         if (!file) {
             imagePreview.style.display = "none";
             imagePlaceholder.style.display = "block";
             fileName.textContent = "";
-            updateInferButton();
+            insp_update_infer_button();
             return;
         }
 
@@ -53,14 +53,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 새 이미지를 불러오면 이전 결과는 지움
         resultBox.innerHTML = `<p class="muted">AI 추론 버튼을 눌러주세요.</p>`;
-        clearBoxes();
-        updateInferButton();
+        insp_clear_boxes();
+        insp_update_infer_button();
     });
 
     // ------------------------------
     // 결과 표시
     // ------------------------------
-    function renderResult(data) {
+    function insp_render_result(data) {
         const detections = data.detections || [];
 
         const badge = data.is_defect
@@ -68,24 +68,24 @@ document.addEventListener("DOMContentLoaded", function () {
             : `<span class="badge badge-ok">정상</span>`;
 
         const detectionItems = detections
-            .map((d) => `<li>${d.label || "-"} (${toPercent(d.confidence)})</li>`)
+            .map((d) => `<li>${d.label || "-"} (${com_to_percent(d.confidence)})</li>`)
             .join("");
 
         resultBox.innerHTML = `
             <p>${badge}</p>
-            <p><strong>신뢰도:</strong> ${data.is_defect ? toPercent(data.confidence) : "-"}</p>
+            <p><strong>신뢰도:</strong> ${data.is_defect ? com_to_percent(data.confidence) : "-"}</p>
             <p><strong>검출 수:</strong> ${detections.length}개</p>
             ${detectionItems ? `<ul class="detection-list">${detectionItems}</ul>` : ""}
-              <p class="muted">파일: ${escapeHtml(data.file_name)} (${data.width} × ${data.height})</p>
+              <p class="muted">파일: ${com_escape_html(data.file_name)} (${data.width} × ${data.height})</p>
             <p class="muted">모델: ${data.model_name} · 분석 시간 ${data.inference_ms} ms</p>
         `;
     }
 
     // ------------------------------
     // ② AI 추론
-    // POST /inspections/api/inference/
+    // POST /insp/api/inference/
     // ------------------------------
-    inferBtn.addEventListener("click", async function () {
+    inferBtn.addEventListener("click", async function insp_run_inference() {
         const file = imageInput.files[0];
 
         if (!file) {
@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
         inferBtn.disabled = true;
         inferBtn.textContent = "추론 중...";
         resultBox.innerHTML = `<p class="muted">AI 추론 중입니다...</p>`;
-        clearBoxes();
+        insp_clear_boxes();
 
         try {
             const formData = new FormData();
@@ -105,16 +105,16 @@ document.addEventListener("DOMContentLoaded", function () {
             // FormData 를 보내면 axios 가 multipart/form-data
             // timeout 35초 : Django 가 AI 서버를 최대 30초(AI_SERVER_TIMEOUT) 기다리므로 그보다 길게
             //               (기본 10초면 화면은 실패인데 서버는 SUCCESS 로 저장할 수 있음)
-            const response = await api.post("/inspections/api/inference/", formData, { timeout: 35000 });
+            const response = await api.post("/insp/api/inference/", formData, { timeout: 35000 });
 
-            renderResult(response.data);
-            drawBoxes(response.data.detections);   // ① 사진 위에 박스 (boxes.js)
+            insp_render_result(response.data);
+            insp_draw_boxes(response.data.detections);   // ① 사진 위에 박스 (boxes.js)
         } catch (error) {
             console.error("AI 추론 실패:", error.response?.data || error);
-            resultBox.innerHTML = `<p class="error-text">추론 실패: ${getErrorMessage(error)}</p>`;
+            resultBox.innerHTML = `<p class="error-text">추론 실패: ${com_get_error_message(error)}</p>`;
         } finally {
             inferBtn.textContent = "AI 추론";
-            updateInferButton();
+            insp_update_infer_button();
 
             // 검사 이력(history.js)에 알림 → 목록 새로고침
             document.dispatchEvent(new CustomEvent("inference:done"));

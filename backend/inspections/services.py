@@ -7,13 +7,13 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 
-from dashboard.models import LakehouseRaw
-from dashboard.services import build_mart
+from dashboard.models import DashLakehouseRaw
+from dashboard.services import dash_build_mart
 
-from .models import AIModel, DetectionBox, Device, InferenceAttempt, InferenceResult
+from .models import InspAIModel, InspDetectionBox, InspDevice, InspInferenceAttempt, InspInferenceResult
 
 
-def save_raw_image(image_file):
+def _insp_save_raw_image(image_file):
     """
     [원본 저장] 업로드 이미지 → media/raw/YYYY/MM/DD/해시.확장자
 
@@ -44,37 +44,37 @@ def save_raw_image(image_file):
     return object_uri, file_sha256
 
 
-def record_inference(user, image_file, result=None, error_message=None):
+def insp_record_inference(user, image_file, result=None, error_message=None):
     """
     [검사 기록 저장] 추론 1회 → 시도 · 원본 · 결과 · 박스 · 마트
 
     - result 가 있으면 성공(SUCCESS), 없으면 실패(FAILED)로 기록
-    - result 모양은 ai_gateway.analyze_image() 의 반환값과 같음
+    - result 모양은 ai_gateway.aig_analyze_image() 의 반환값과 같음
     - DB 저장은 한 묶음(transaction)이라 중간에 에러가 나면 전부 취소됩니다.
 
-    반환 : 저장된 추론 시도 (InferenceAttempt)
+    반환 : 저장된 추론 시도 (InspInferenceAttempt)
     """
 
     # 기준 정보 찾기 (migration 0003 이 만들어 둠). 없으면 파일을 만들기 전에 여기서 멈춤
-    device = Device.objects.get(code=settings.UPLOAD_DEVICE_CODE)
-    ai_model = AIModel.objects.get(model_key=settings.AI_MODEL_KEY)
+    device = InspDevice.objects.get(code=settings.UPLOAD_DEVICE_CODE)
+    ai_model = InspAIModel.objects.get(model_key=settings.AI_MODEL_KEY)
 
     # 원본 파일은 DB 묶음 밖에서 먼저 저장 (파일은 transaction 으로 되돌릴 수 없음)
-    object_uri, file_sha256 = save_raw_image(image_file)
+    object_uri, file_sha256 = _insp_save_raw_image(image_file)
 
     with transaction.atomic():
         # 2️⃣ 추론 시도 (성공 · 실패 모두 1줄)
-        attempt = InferenceAttempt.objects.create(
+        attempt = InspInferenceAttempt.objects.create(
             user=user,
             device=device,
             ai_model=ai_model,
             file_name=image_file.name,
-            status=InferenceAttempt.Status.SUCCESS if result else InferenceAttempt.Status.FAILED,
+            status=InspInferenceAttempt.Status.SUCCESS if result else InspInferenceAttempt.Status.FAILED,
             error_message=error_message,
         )
 
         # 3️⃣ 레이크하우스 원본 (이미지는 파일, DB에는 위치 · 해시 · 업로드 정보)
-        LakehouseRaw.objects.create(
+        DashLakehouseRaw.objects.create(
             attempt=attempt,
             object_uri=object_uri,
             file_sha256=file_sha256,
@@ -89,9 +89,9 @@ def record_inference(user, image_file, result=None, error_message=None):
         if result:
             detections = result["detections"]
 
-            inference_result = InferenceResult.objects.create(
+            inference_result = InspInferenceResult.objects.create(
                 attempt=attempt,
-                decision=InferenceResult.Decision.NG if result["is_defect"] else InferenceResult.Decision.OK,
+                decision=InspInferenceResult.Decision.NG if result["is_defect"] else InspInferenceResult.Decision.OK,
                 # OK 면 ai_gateway 는 0.0 을 주지만, DB 기준은 NULL (09 데이터정의서)
                 confidence=result["confidence"] if result["is_defect"] else None,
                 box_count=len(detections),
@@ -99,8 +99,8 @@ def record_inference(user, image_file, result=None, error_message=None):
             )
 
             # bbox [x1, y1, x2, y2] → 칸 4개로 나눠서 한 번에 저장
-            DetectionBox.objects.bulk_create([
-                DetectionBox(
+            InspDetectionBox.objects.bulk_create([
+                InspDetectionBox(
                     result=inference_result,
                     label=d["label"],
                     confidence=d["confidence"],
@@ -113,6 +113,6 @@ def record_inference(user, image_file, result=None, error_message=None):
             ])
 
         # 5️⃣ 검사 마트 1줄 (시도 · 결과 · 박스 값을 한 줄로 펼침)
-        build_mart(attempt)
+        dash_build_mart(attempt)
 
     return attempt
