@@ -1,9 +1,9 @@
-# 11. Data Mart 설계서
+# 03-5. Data Mart 설계서
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.0 |
-| 작성일 | 2026-12-08 |
+| 버전 | v2.14 |
+| 작성일 | 2026-12-10 |
 | 구현 | 테이블 `dash_inspection_mart` · 함수 `dashboard/services.py` 의 `dash_build_mart()` |
 
 ---
@@ -32,12 +32,12 @@
 | 재생성 | 같은 시도로 다시 부르면 덮어씀 (`update_or_create`) |
 | 저장 위치 | 운영 DB(PostgreSQL 18) 안의 테이블 |
 | 활용 | 관리자 통계 API(`/dash/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
-| 검증 기준 | 마트 행 수 = 추론 시도 행 수, 마트 `box_count` 합 = 상세 결과 행 수 (13 데이터검증시나리오) |
+| 검증 기준 | 마트 행 수 = 추론 시도 행 수, 마트 `box_count` 합 = 상세 결과 행 수 (06-4 데이터검증시나리오) |
 
 교과와의 차이
 - 교과의 기본 마트(`mart_daily`)는 **날짜 + 검사 종류별 1줄**(집계된 형태)입니다.
 - 우리 마트는 **검사 1건당 1줄**로, 교과의 Fact 테이블(FactInference)에 가깝습니다. 날짜 · 장치 · 모델 어느 기준으로든 다시 집계할 수 있습니다.
-- 날짜별 집계 마트(`mart_daily`)는 필요해지면 이 마트에서 GROUP BY 로 만듭니다. (14 설계변경이력의 다음 변경 후보)
+- 날짜별 집계 마트(`mart_daily`)는 필요해지면 이 마트에서 GROUP BY 로 만듭니다. (docs/README 의 다음 변경 후보)
 
 ---
 
@@ -68,7 +68,7 @@
 | 장치별 검사 수 | `DashInspectionMart.objects.values("device_code").annotate(total=Count("id"))` |
 | 모델별 평균 추론 시간 | `DashInspectionMart.objects.values("model_key").annotate(avg_ms=Avg("inference_ms"))` |
 
-`TruncDate` 는 `settings.TIME_ZONE`(Asia/Seoul) 기준으로 날짜를 자릅니다. 계산 규칙은 10 KPI정의서를 따릅니다.
+`TruncDate` 는 `settings.TIME_ZONE`(Asia/Seoul) 기준으로 날짜를 자릅니다. 계산 규칙은 03-4 KPI정의를 따릅니다.
 
 ---
 

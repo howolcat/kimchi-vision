@@ -92,7 +92,7 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
             inference_result = InspInferenceResult.objects.create(
                 attempt=attempt,
                 decision=InspInferenceResult.Decision.NG if result["is_defect"] else InspInferenceResult.Decision.OK,
-                # OK 면 ai_gateway 는 0.0 을 주지만, DB 기준은 NULL (09 데이터정의서)
+                # OK 면 ai_gateway 는 0.0 을 주지만, DB 기준은 NULL (03-3 데이터정의)
                 confidence=result["confidence"] if result["is_defect"] else None,
                 box_count=len(detections),
                 inference_ms=result["inference_ms"],

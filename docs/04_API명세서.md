@@ -2,13 +2,13 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.0 |
-| 작성일 | 2026-12-08 |
+| 버전 | v2.14 |
+| 작성일 | 2026-12-10 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
 
-- 기능 ID(F-xx)는 01 기능정의서, 화면은 05 화면설계서, 저장 컬럼은 03 테이블명세서를 봅니다.
-- 실제 호출 결과와 증거 사진은 06 실행검증및연결도에 있습니다.
+- 기능 ID(F-xx)는 01 기능정의서, 화면은 05 화면설계서, 저장 컬럼은 03-1 테이블명세를 봅니다.
+- 실제 호출 결과와 증거 사진은 06-1 기능검증 · 06-2 변경검증에 있습니다.
 
 ---
 
@@ -240,7 +240,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 
 ### API-09 관리자 통계 `GET /dash/api/stats/`
 
-응답 200 (계산 기준은 10 KPI정의서)
+응답 200 (계산 기준은 03-4 KPI정의)
 ```json
 {
   "summary": { "total": 8, "ng_rate": 100.0, "fail_rate": 25.0, "avg_inference_ms": 1196.1 },
@@ -297,7 +297,7 @@ sequenceDiagram
 
 알려진 한계
 - 기본 로그아웃은 브라우저에서 토큰을 지울 뿐이라, 지우기 전에 복사해 둔 access 는 만료(최대 10분)까지 쓸 수 있습니다. 더 막으려면 Simple JWT 의 refresh 블랙리스트를 씁니다. (심화)
-- 토큰을 `localStorage` 에 두므로 XSS 에 약합니다. 사용자 입력(파일명)은 `com_escape_html()` 로 바꾼 뒤 화면에 넣습니다. (06 실행검증및연결도)
+- 토큰을 `localStorage` 에 두므로 XSS 에 약합니다. 사용자 입력(파일명)은 `com_escape_html()` 로 바꾼 뒤 화면에 넣습니다. (06-1 기능검증 1-3)
 
 ---
 

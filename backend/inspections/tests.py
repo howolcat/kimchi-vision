@@ -156,7 +156,7 @@ class InspApiTests(APITestCase):
         self.assertEqual(self.client.get("/dash/api/stats/").status_code, 401)
 
     def test_stats_kpi(self, post):
-        """NG · OK · 실패 1건씩 → 전체 3 · 불량률 50.0 · 실패율 33.33 · 평균 85.3 ms (10 KPI정의서)"""
+        """NG · OK · 실패 1건씩 → 전체 3 · 불량률 50.0 · 실패율 33.33 · 평균 85.3 ms (03-4 KPI정의)"""
         # 목록을 주면 호출할 때마다 차례대로 돌려줌 (예외는 발생시킴) → NG · OK · 실패
         post.side_effect = [_insp_fake_ai(THREE_BOXES), _insp_fake_ai([]), requests.ConnectionError("Connection refused")]
         for _ in range(3):

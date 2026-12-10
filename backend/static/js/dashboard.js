@@ -7,7 +7,7 @@ document.addEventListener("auth:changed", async function dash_load_stats() {
     const summaryBox = document.getElementById("summaryBox");
 
     // 값이 null 이면 N/A (분모가 0 이라 계산 불가)
-    // 소수점 : 비율 둘째 자리, 시간 첫째 자리 (10 KPI정의서) → 50 도 "50.00" 으로 표시
+    // 소수점 : 비율 둘째 자리, 시간 첫째 자리 (03-4 KPI정의) → 50 도 "50.00" 으로 표시
     function dash_format_value(value, digits, unit) {
         return value === null ? "N/A" : `${value.toFixed(digits)}${unit}`;
     }

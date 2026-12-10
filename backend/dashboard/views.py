@@ -25,6 +25,6 @@ def dash_stats_api(request):
     GET /dash/api/stats/
 
     - 관리자만 (아니면 403)
-    - 계산은 services.dash_get_stats() (10 KPI정의서 기준)
+    - 계산은 services.dash_get_stats() (03-4 KPI정의 기준)
     """
     return Response(dash_get_stats())

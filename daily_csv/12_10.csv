@@ -19,3 +19,4 @@
 2026-12-10,박건,Plan,STEP 06 전환 준비,체크리스트 9개 완료 · 기존 데이터는 옮기지 않고 새로 시작(A) · 백업 보관,완료,06_실행검증및연결도 1-10
 2026-12-10,박건,Feat,PostgreSQL 전환,PostgreSQL 18 설치 · 전용 계정 kimchi_user · DB kimchi_vision · psycopg 3.3 · DATABASES 를 .env 로 · migrate · 관리자 생성,완료,14_설계변경이력 v2.13
 2026-12-10,박건,Test,PostgreSQL 전환 검증,접속 · Django 연결 · migration · DBeaver 테이블 비교 · 초기 데이터 · 검사 저장(attempt 2) · 기존 기능 · 재시작 유지 8개 성공 · 테스트 14개,완료,06_실행검증및연결도 1-11
+2026-12-10,박건,Docs,문서 구조 정리,문서를 01 ~ 07 로 묶음: 03 폴더(03-1 ~ 03-6) · 06 폴더(06-1 ~ 06-4) · 14 → docs/README 목차 · 버전 표 · 번호 참조와 사진 경로 수정,완료,docs/README v2.14
