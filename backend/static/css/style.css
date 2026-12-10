@@ -214,7 +214,11 @@ button {
 /* 검출 박스 (F-10) */
 .bbox {
     position: absolute;
-    border: 2px solid var(--ng);
+    border: 2px solid var(--ng);    /* 색은 boxes.js 가 클래스별로 바꿈 */
+}
+
+.bbox:hover {
+    z-index: 1;                     /* 마우스를 올린 박스 · 이름표를 맨 위로 */
 }
 
 .bbox span {

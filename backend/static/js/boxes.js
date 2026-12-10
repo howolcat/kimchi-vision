@@ -6,6 +6,17 @@
 // (inference.js, history.js 에서 같이 사용)
 // ==============================
 
+// 클래스별 박스 색 (목록에 없는 클래스는 빨강)
+const CLASS_COLORS = {
+    leaf_paper: "#2563eb",           // 파랑
+    plastic_stone_metal: "#dc2626",  // 빨강
+    branch: "#7c3aed",               // 보라
+    insect: "#ea580c",               // 주황
+    rubber_glove_unused: "#0891b2",  // 청록
+    disease_browning: "#db2777",     // 분홍
+    green_onion_pepper: "#111827",   // 검정
+};
+
 // boxes : [{ label, confidence, bbox: [x1, y1, x2, y2] }]
 function drawBoxes(boxes) {
     clearBoxes();
@@ -28,11 +39,14 @@ function drawBoxes(boxes) {
     const offsetX = (boxW - imgW * scale) / 2;
     const offsetY = (boxH - imgH * scale) / 2;
 
-    for (const b of boxes) {
+    // 확신도 낮은 것부터 그림 → 나중에 그린(확신도 높은) 이름표가 위에 보임
+    for (const b of [...boxes].sort((a, c) => a.confidence - c.confidence)) {
         const [x1, y1, x2, y2] = b.bbox;
+        const color = CLASS_COLORS[b.label] || "var(--ng)";
 
         const el = document.createElement("div");
         el.className = "bbox";
+        el.style.borderColor = color;
         el.style.left = `${((offsetX + x1 * scale) / boxW) * 100}%`;
         el.style.top = `${((offsetY + y1 * scale) / boxH) * 100}%`;
         el.style.width = `${(((x2 - x1) * scale) / boxW) * 100}%`;
@@ -40,6 +54,7 @@ function drawBoxes(boxes) {
 
         const label = document.createElement("span");
         label.textContent = `${b.label} ${toPercent(b.confidence)}`;
+        label.style.background = color;
         el.appendChild(label);
         imageBox.appendChild(el);
 

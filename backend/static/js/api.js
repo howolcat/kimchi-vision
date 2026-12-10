@@ -81,6 +81,10 @@ function getErrorMessage(error) {
     if (!data) {
         return "서버에 연결할 수 없습니다.";
     }
+    // JSON 이 아닌 응답(500 HTML 페이지 등)은 화면에 그대로 넣지 않음
+    if (typeof data !== "object") {
+        return `서버 오류가 발생했습니다. (${error.response.status})`;
+    }
     if (data.detail) {
         return data.detail;
     }
