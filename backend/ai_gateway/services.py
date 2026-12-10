@@ -46,9 +46,12 @@ def analyze_image(image_file):
         detections = []
         for d in data["detections"]:
             x1, y1, x2, y2 = d["bbox"]
+            confidence = float(d["confidence"])
+            if not 0 <= confidence <= 1:            # 범위 밖이면 DB CHECK 에서 500 이 나므로 여기서 실패 처리
+                raise ValueError(f"confidence {confidence}")
             detections.append({
                 "label": str(d["label"]),
-                "confidence": float(d["confidence"]),
+                "confidence": confidence,
                 "bbox": [float(x1), float(y1), float(x2), float(y2)],
             })
         model_name = str(data["model_name"])

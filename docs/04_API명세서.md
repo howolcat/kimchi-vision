@@ -381,7 +381,7 @@ sequenceDiagram
 | --- | --- |
 | ① 전송 | 업로드 파일을 다시 압축하지 않고 그대로 전송 (교과 8 추론과 같은 입력, 10MB 경계 유지) |
 | ② 시간 제한 | `settings.AI_SERVER_TIMEOUT = 30` 초. 화면의 추론 요청은 이보다 긴 35초까지 기다림 (`inference.js`) |
-| ③ 응답 검증 | `detections` 의 `label` · `confidence` · `bbox`(숫자 4개), `model_name`, `inference_ms`, `width`, `height` 가 모두 있어야 함. `model_name` 은 `settings.AI_MODEL_KEY` 와 같아야 함 |
+| ③ 응답 검증 | `detections` 의 `label` · `confidence` · `bbox`(숫자 4개), `model_name`, `inference_ms`, `width`, `height` 가 모두 있어야 함. `model_name` 은 `settings.AI_MODEL_KEY` 와 같아야 함, `confidence` 는 0 ~ 1 |
 | ④ 판정 | 01 기능정의서 4장 판정 규칙 (`settings.NOT_DEFECT_CLASSES` 기준) |
 
 실패 구분 — 모두 `AIServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 503
@@ -392,7 +392,7 @@ sequenceDiagram
 | 시간 초과 | `... Read timed out.` |
 | 다른 모델이 응답 | `AI 서버 모델이 설정과 다릅니다: ... (AI_MODEL_KEY = kimchi-yolo11-exp001)` |
 | 오류 응답 (4xx · 5xx) | `500 Server Error: Internal Server Error ...` |
-| 잘못된 응답 (JSON 아님 · 필드 빠짐 · bbox 모양 다름) | `AI 서버 응답 형식이 올바르지 않습니다: KeyError('inference_ms')` |
+| 잘못된 응답 (JSON 아님 · 필드 빠짐 · bbox 모양 다름 · 확신도 0~1 밖) | `AI 서버 응답 형식이 올바르지 않습니다: KeyError('inference_ms')` |
 
 - 실패를 OK/NG 로 저장하거나 임시 결과로 대신하지 않습니다.
 - "추론 성공 + 검출 없음(OK)" 과 "추론 실패(FAILED)" 는 다른 기록입니다.

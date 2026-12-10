@@ -55,14 +55,14 @@ def record_inference(user, image_file, result=None, error_message=None):
     반환 : 저장된 추론 시도 (InferenceAttempt)
     """
 
+    # 기준 정보 찾기 (migration 0003 이 만들어 둠). 없으면 파일을 만들기 전에 여기서 멈춤
+    device = Device.objects.get(code=settings.UPLOAD_DEVICE_CODE)
+    ai_model = AIModel.objects.get(model_key=settings.AI_MODEL_KEY)
+
     # 원본 파일은 DB 묶음 밖에서 먼저 저장 (파일은 transaction 으로 되돌릴 수 없음)
     object_uri, file_sha256 = save_raw_image(image_file)
 
     with transaction.atomic():
-        # 1️⃣ 기준 정보 찾기 (settings 의 값과 관리자 페이지에 등록한 값이 같아야 함)
-        device = Device.objects.get(code=settings.UPLOAD_DEVICE_CODE)
-        ai_model = AIModel.objects.get(model_key=settings.AI_MODEL_KEY)
-
         # 2️⃣ 추론 시도 (성공 · 실패 모두 1줄)
         attempt = InferenceAttempt.objects.create(
             user=user,

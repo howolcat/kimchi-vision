@@ -18,7 +18,7 @@ from rest_framework.test import APITestCase
 from accounts.models import User
 from dashboard.models import InspectionMart, LakehouseRaw
 
-from .models import AIModel, DetectionBox, Device, InferenceAttempt, InferenceResult
+from .models import DetectionBox, Device, InferenceAttempt, InferenceResult
 
 THREE_BOXES = [
     {"label": "plastic_stone_metal", "confidence": 0.91, "bbox": [1, 1, 10, 10]},
@@ -49,8 +49,7 @@ def fake_ai(detections, model_name="kimchi-yolo11-exp001"):
 class InferenceApiTests(APITestCase):
 
     def setUp(self):
-        Device.objects.create(code="upload", name="웹 업로드", type="upload")
-        AIModel.objects.create(model_key="kimchi-yolo11-exp001", name="YOLO11 exp001")
+        # upload 장치 · AI 모델은 migration 0003 이 만들어 둠
         self.user = User.objects.create_user(username="user01", password="1234")
         self.client.force_authenticate(self.user)
 
@@ -92,6 +91,24 @@ class InferenceApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertEqual(InferenceAttempt.objects.get().status, "FAILED")
+
+    def test_confidence_out_of_range(self, post):
+        """확신도가 0~1 밖인 응답 → 503, FAILED (500 이 아니라 잘못된 응답으로 처리)"""
+        post.return_value = fake_ai([{"label": "insect", "confidence": 1.5, "bbox": [1, 2, 3, 4]}])
+        response = self.client.post("/inspections/api/inference/", {"image": make_image()})
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(InferenceAttempt.objects.get().status, "FAILED")
+
+    def test_no_device_leaves_no_file(self, post):
+        """기준 정보(upload 장치)가 없으면 사진 파일을 만들기 전에 멈춤 → 주인 없는 파일이 남지 않음"""
+        Device.objects.all().delete()
+        post.return_value = fake_ai([])
+
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            with self.assertRaises(Device.DoesNotExist):
+                self.client.post("/inspections/api/inference/", {"image": make_image()})
+            self.assertEqual(default_storage.listdir(""), ([], []))
 
     def test_not_an_image(self, post):
         """이미지가 아닌 파일 → 400, 기록 없음, AI 서버도 부르지 않음"""

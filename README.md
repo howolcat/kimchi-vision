@@ -115,23 +115,11 @@ source .venv/bin/activate
 cp .env.example .env                     # 비밀 키 파일 만들기
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
                                          # ↑ 나온 키를 .env 의 DJANGO_SECRET_KEY= 뒤에 붙여넣기
-python manage.py migrate
+python manage.py migrate                 # 테이블 + 기준 정보(upload 장치 · AI 모델) 자동 등록
 python manage.py createsuperuser         # 관리자 계정
 ```
 
-### 2. 기준 정보 등록 (처음 한 번)
-
-검사 기록은 디바이스 `upload` 와 AI 모델 `kimchi-yolo11-exp001` 에 연결됩니다. 관리자 화면(`/admin/`)에서 등록하거나 아래 명령으로 등록합니다.
-
-```bash
-python manage.py shell -c "
-from inspections.models import Device, AIModel
-Device.objects.get_or_create(code='upload', defaults={'name': '웹 업로드', 'type': 'upload'})
-AIModel.objects.get_or_create(model_key='kimchi-yolo11-exp001', defaults={'name': 'YOLO11 exp001'})
-"
-```
-
-### 3. 실행 (터미널 2개)
+### 2. 실행 (터미널 2개)
 
 ```bash
 # 터미널 ① AI 서버 (:8001)
@@ -153,11 +141,11 @@ python manage.py runserver
 
 AI 서버를 켜지 않고 추론하면 503과 함께 **실패로 기록**됩니다.
 
-### 4. 자동 테스트
+### 3. 자동 테스트
 
 ```bash
 cd backend
-python manage.py test        # 12개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
+python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
 ```
 
 ---
