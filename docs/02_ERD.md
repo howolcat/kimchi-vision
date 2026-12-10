@@ -13,6 +13,8 @@
 
 ![ERD v1.0](images/erd_v1.0.png)
 
+> 그림은 v1.0 입니다. v2.5 에서 지운 컬럼(AI 모델 `imgsz` · `conf`, 검사 마트 `device_type` · `conf_threshold` · `top_label`)이 아직 그려져 있습니다. 현재 컬럼은 4장 텍스트 ERD 와 03 테이블명세서가 기준입니다.
+
 | 색 | 구분 | 테이블 |
 | --- | --- | --- |
 | 파랑 | 기준 정보 (먼저 등록, 계속 재사용) | User, Device, AI Model |
@@ -97,8 +99,6 @@ erDiagram
         bigint id PK
         varchar model_key UK
         varchar name
-        int imgsz
-        float conf
         datetime created_at
     }
     INFERENCE_ATTEMPT {
@@ -142,9 +142,7 @@ erDiagram
         datetime requested_at
         varchar username
         varchar device_code
-        varchar device_type
         varchar model_key
-        float conf_threshold
         varchar status
         text error_message "NULL"
         varchar decision "NULL"
@@ -152,7 +150,6 @@ erDiagram
         int box_count "NULL"
         float inference_ms "NULL"
         json label_counts "NULL"
-        varchar top_label "NULL"
     }
 ```
 

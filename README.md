@@ -127,7 +127,7 @@ python manage.py createsuperuser         # 관리자 계정
 python manage.py shell -c "
 from inspections.models import Device, AIModel
 Device.objects.get_or_create(code='upload', defaults={'name': '웹 업로드', 'type': 'upload'})
-AIModel.objects.get_or_create(model_key='kimchi-yolo11-exp001', defaults={'name': 'YOLO11 exp001', 'imgsz': 1280, 'conf': 0.25})
+AIModel.objects.get_or_create(model_key='kimchi-yolo11-exp001', defaults={'name': 'YOLO11 exp001'})
 "
 ```
 
