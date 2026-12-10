@@ -77,6 +77,6 @@ def get_stats():
     daily = marts.annotate(day=TruncDate("requested_at")).values("day").annotate(**counts).order_by("-day")
 
     # 3️⃣ 이물 종류별 (F-15) : DB 가 바로 세서 빠름
-    labels = DetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count")
+    labels = DetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count", "label")
 
     return {"summary": summary, "daily": list(daily), "labels": list(labels)}
