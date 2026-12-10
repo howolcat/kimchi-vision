@@ -157,7 +157,7 @@ AI 서버를 켜지 않고 추론하면 503과 함께 **실패로 기록**됩니
 
 ```bash
 cd backend
-python manage.py test        # 11개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
+python manage.py test        # 12개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
 ```
 
 ---

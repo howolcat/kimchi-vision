@@ -162,7 +162,8 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
+        # 기본은 로그인 필요 → 새 API 에 권한을 깜빡해도 열리지 않음 (공개 API 는 AllowAny 를 직접 적음)
+        "rest_framework.permissions.IsAuthenticated",
     ],
 }
 

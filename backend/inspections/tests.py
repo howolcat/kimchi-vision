@@ -9,6 +9,7 @@ from io import BytesIO
 from unittest import mock
 
 import requests
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
@@ -119,6 +120,17 @@ class InferenceApiTests(APITestCase):
         self.assertEqual(self.client.get(f"/inspections/api/attempts/{attempt_id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/inspections/api/attempts/{attempt_id}/image/").status_code, 404)
         self.assertEqual(self.client.get("/inspections/api/attempts/").data, [])
+
+    def test_image_file_missing(self, post):
+        """원본 사진 : 본인 200 → 파일이 없어지면 404 (500 아님)"""
+        post.return_value = fake_ai([])
+        self.client.post("/inspections/api/inference/", {"image": make_image()})
+        raw = LakehouseRaw.objects.get()
+        url = f"/inspections/api/attempts/{raw.attempt_id}/image/"
+
+        self.assertEqual(self.client.get(url).status_code, 200)
+        default_storage.delete(raw.object_uri.removeprefix("media/"))
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_stats_admin_only(self, post):
         """관리자 통계 : 일반 회원 403 · 로그인 없음 401"""

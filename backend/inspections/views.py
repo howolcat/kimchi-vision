@@ -1,4 +1,4 @@
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, render
 from rest_framework import status
@@ -103,6 +103,10 @@ def attempt_image_api(request, attempt_id):
 
     - 본인 기록만 (아니면 404) → 김치 이미지는 NDA 라서 /media/ 를 통째로 열지 않음
     - object_uri "media/raw/..." 에서 "media/" 를 떼면 MEDIA_ROOT 기준 경로
+    - 기록은 있는데 파일이 없으면 404 (500 이 아니라 "없음")
     """
     raw = get_object_or_404(LakehouseRaw, attempt_id=attempt_id, attempt__user=request.user)
-    return FileResponse(default_storage.open(raw.object_uri.removeprefix("media/")))
+    path = raw.object_uri.removeprefix("media/")
+    if not default_storage.exists(path):
+        raise Http404
+    return FileResponse(default_storage.open(path))

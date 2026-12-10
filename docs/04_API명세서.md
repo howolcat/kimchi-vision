@@ -235,7 +235,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 ### API-08 검사 원본 사진 `GET /inspections/api/attempts/<id>/image/`
 
 - 응답: 이미지 파일 (`image/jpeg` 등). 레이크하우스 원본(`media/raw/...`)을 읽어서 돌려줌
-- 본인 기록이 아니면 404
+- 본인 기록이 아니면 404, 기록은 있는데 사진 파일이 없어도 404
 - 김치 사진은 NDA 자료라 `/media/` 로 공개하지 않고 **이 API로만** 봅니다. `<img src>` 는 토큰을 못 보내므로, 화면은 axios 로 `blob` 을 받아 `URL.createObjectURL()` 로 표시합니다.
 
 ### API-09 관리자 통계 `GET /dashboard/api/stats/`
