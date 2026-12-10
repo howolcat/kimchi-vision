@@ -30,7 +30,7 @@
 | 측정값 (Measure) | `box_count`, `max_confidence`, `inference_ms`, `label_counts` |
 | 생성 방식 | 검사를 저장할 때 바로 `dash_build_mart(attempt)` 호출 (실시간) |
 | 재생성 | 같은 시도로 다시 부르면 덮어씀 (`update_or_create`) |
-| 저장 위치 | 운영 DB 안의 테이블 (지금 SQLite, 8회차에 PostgreSQL 전환 예정) |
+| 저장 위치 | 운영 DB(PostgreSQL 18) 안의 테이블 |
 | 활용 | 관리자 통계 API(`/dash/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
 | 검증 기준 | 마트 행 수 = 추론 시도 행 수, 마트 `box_count` 합 = 상세 결과 행 수 (13 데이터검증시나리오) |
 

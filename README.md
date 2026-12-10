@@ -27,7 +27,7 @@
 flowchart LR
     A["사용자 화면<br/>HTML · JS"] <-->|"업무 API · JWT"| B["Django · DRF :8000<br/>인증 · OK/NG 판정 · ORM"]
     B <-->|"이미지 · 추론 JSON"| C["FastAPI :8001<br/>모델 로딩 · AI 추론"]
-    B <-->|"저장 · 조회"| D[(SQLite)]
+    B <-->|"저장 · 조회"| D[(PostgreSQL 18)]
     E["학습 완료 모델<br/>final_best.pt"] --> C
 ```
 
@@ -53,7 +53,7 @@ kimchi-vision/
 │   ├── config/             settings · urls
 │   ├── templates/  static/
 │   ├── pyproject.toml  uv.lock  requirements.txt
-│   └── (db.sqlite3, media/, .venv/ — Git 제외)
+│   └── (.env, media/, .venv/ — Git 제외)
 ├── ai-server/              FastAPI 추론 서버
 │   ├── app/                main.py (health · predict) · model.py · config.py
 │   ├── models/             final_best.pt (Git 제외, 아래 "모델 준비")
@@ -72,7 +72,7 @@ kimchi-vision/
 | Python | **3.12** (`backend/.python-version`, `ai-server/.python-version`) |
 | 패키지 관리 | [uv](https://docs.astral.sh/uv/) (`uv.lock`). pip 를 쓸 때는 각 폴더의 `requirements.txt` |
 | 주요 라이브러리 | Django 6.1 · DRF 3.18 · Simple JWT 5.5 / FastAPI 0.165 · Ultralytics 8.4 · PyTorch 2.15 (CPU) |
-| DB | SQLite (개발) |
+| DB | **PostgreSQL 18** (WSL Ubuntu 26.04 기본 패키지) · 드라이버 psycopg 3.3. Django 6.1 은 PostgreSQL 15 이상이 필요 |
 
 두 서버의 가상환경은 따로 만듭니다.
 
@@ -101,7 +101,26 @@ sha256sum ai-server/models/final_best.pt      # 029c0e92e594... 로 시작하는
 
 ## 설치 · 실행
 
-### 1. 설치 (처음 한 번)
+### 1. PostgreSQL 준비 (처음 한 번)
+
+앱은 전용 계정 `kimchi_user` 로 접속합니다 (`postgres` 슈퍼유저는 쓰지 않음).
+
+```bash
+sudo apt update
+sudo apt install -y postgresql            # PostgreSQL 18 + 클러스터 18/main
+sudo service postgresql start
+pg_lsclusters                             # 18  main  5432  online
+
+sudo -u postgres psql                     # 아래 3줄은 psql 안에서 (붙여넣기 대신 직접 입력)
+#   CREATE ROLE kimchi_user LOGIN CREATEDB;           -- CREATEDB : 테스트가 test_kimchi_vision 을 만들었다 지움
+#   \password kimchi_user                             -- 비밀번호 (기록에 안 남음)
+#   CREATE DATABASE kimchi_vision OWNER kimchi_user;
+#   \q
+
+psql -h 127.0.0.1 -U kimchi_user -d kimchi_vision -c "select current_user, current_database(), version();"
+```
+
+### 2. 설치 (처음 한 번)
 
 ```bash
 # AI 서버
@@ -112,14 +131,17 @@ uv sync                                  # 또는 python -m venv .venv && pip in
 cd ../backend
 uv sync
 source .venv/bin/activate
-cp .env.example .env                     # 비밀 키 파일 만들기
+cp .env.example .env                     # 비밀값 파일 만들기
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-                                         # ↑ 나온 키를 .env 의 DJANGO_SECRET_KEY= 뒤에 붙여넣기
+                                         # ↑ 나온 키를 .env 의 DJANGO_SECRET_KEY= 뒤에,
+                                         #   DB_PASSWORD= 뒤에는 1번에서 정한 비밀번호
 python manage.py migrate                 # 테이블 + 기준 정보(upload 장치 · AI 모델) 자동 등록
+python manage.py shell -c "from django.db import connection as c; print(c.vendor, c.settings_dict['NAME'])"
+                                         # postgresql kimchi_vision 이면 PostgreSQL 에 연결된 것
 python manage.py createsuperuser         # 관리자 계정
 ```
 
-### 2. 실행 (터미널 2개)
+### 3. 실행 (터미널 2개)
 
 ```bash
 # 터미널 ① AI 서버 (:8001)
@@ -141,12 +163,20 @@ python manage.py runserver
 
 AI 서버를 켜지 않고 추론하면 503과 함께 **실패로 기록**됩니다.
 
-### 3. 자동 테스트
+### 4. 자동 테스트
 
 ```bash
 cd backend
 python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
 ```
+
+PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지웁니다. 계정에 `CREATEDB` 권한이 없으면 실패합니다.
+
+### 5. 데이터 초기화 · 백업
+
+- 9회차에 SQLite → PostgreSQL 로 바꿀 때 **기존 데이터는 옮기지 않고 새로 시작**했습니다 (실습 · 테스트 데이터). 06 실행검증 1-10 · 1-11
+- 옮기기 전 SQLite DB 와 사진은 Git 밖에 보관합니다: `~/backup/kimchi-날짜-버전/` (`db.sqlite3` · `.env` · `media/`). 검증이 끝나도 지우지 않습니다.
+- DB 를 처음부터 다시 만들 때 (데이터가 모두 지워짐): `dropdb -h 127.0.0.1 -U kimchi_user kimchi_vision` → `createdb -h 127.0.0.1 -U kimchi_user kimchi_vision` → `python manage.py migrate` → `createsuperuser`
 
 ---
 
@@ -160,7 +190,7 @@ python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응�
 | [04 API명세서](docs/04_API명세서.md) | 업무 API, JWT 흐름, FastAPI 내부 API |
 | [05 화면설계서](docs/05_화면설계서.md) | 화면 요소 · 동작 · 상태별 처리 |
 | [06 실행검증및연결도](docs/06_실행검증및연결도.md) | 실제 실행 검증 결과 · 증거 사진, 기능구현 파이프라인 |
-| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 규약 |
+| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 · 리팩토링 · PostgreSQL 규약 |
 | [08 데이터기준정의서](docs/08_데이터기준정의서.md) | 판정 기준, 저장 정책 |
 | [09 데이터정의서](docs/09_데이터정의서.md) | 데이터 항목 의미 · 허용값 |
 | [10 KPI정의서](docs/10_KPI정의서.md) | 통계 계산 규칙 |
@@ -174,6 +204,7 @@ python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응�
 ## 데이터 · 보안 주의
 
 - `*.pt`, `*.jpg`, `db.sqlite3`, `media/`, `.venv/`, `.env` 는 `.gitignore` 로 제외합니다.
+- DB 비밀번호는 `backend/.env` 의 `DB_PASSWORD` 로만 둡니다 (변수 이름은 `.env.example`). 생성형 AI · 캡처에 비밀번호를 넣지 않습니다.
 - `SECRET_KEY` 는 코드에 두지 않고 `backend/.env` 의 `DJANGO_SECRET_KEY` 로 읽습니다. (JWT 서명 키라 공개되면 토큰을 위조할 수 있음)
 - 원본 김치 사진은 `/media/` 로 공개하지 않고, 로그인한 본인만 `/insp/api/attempts/<id>/image/` 로 볼 수 있습니다.
 - 커밋 전에 `git status --ignored` 로 모델 · DB · 사진이 무시되고 있는지 확인합니다.

@@ -21,6 +21,10 @@ idna==3.20
     # via requests
 pillow==13.0.0
     # via kimchi-backend
+psycopg==3.3.10
+    # via kimchi-backend
+psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+    # via psycopg
 pyjwt==2.15.1
     # via djangorestframework-simplejwt
 python-dotenv==1.2.4
@@ -29,7 +33,11 @@ requests==2.34.2
     # via kimchi-backend
 sqlparse==0.6.1
     # via django
+typing-extensions==4.16.0 ; python_full_version < '3.13'
+    # via psycopg
 tzdata==2026.6 ; sys_platform == 'win32'
-    # via django
+    # via
+    #   django
+    #   psycopg
 urllib3==2.8.0
     # via requests
