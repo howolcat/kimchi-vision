@@ -1,6 +1,6 @@
 """
 [회원 · JWT 테스트] 8회차 회귀 검증용 (python manage.py test)
-- API-01 회원가입, API-02 로그인(토큰 발급), API-04 내 정보
+- API-4-01 회원가입, API-4-02 로그인(토큰 발급), API-4-04 내 정보
 """
 from rest_framework.test import APITestCase
 

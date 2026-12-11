@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.14 |
-| 작성일 | 2026-12-10 |
+| 버전 | v2.15 |
+| 작성일 | 2026-12-11 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
 
@@ -46,19 +46,19 @@
 
 ## 3. API 목록
 
-| API ID | 기능 ID | Method | 주소 | 권한 | 설명 |
-| --- | --- | --- | --- | --- | --- |
-| API-01 | F-01 | POST | `/acc/api/signup/` | 누구나 | 회원가입 |
-| API-02 | F-02 | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
-| API-03 | F-02 | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
-| API-04 | F-03 | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
-| API-05 | F-05 · F-06 · F-07 · F-08 | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
-| API-06 | F-09 | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
-| API-07 | F-09 | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
-| API-08 | F-10 | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
-| API-09 | F-13 · F-14 · F-15 | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
-| AI-01 | F-05 | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
-| AI-02 | F-05 | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
+| API ID | 기능 ID | 화면 | Method | 주소 | 권한 | 설명 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [API-4-01](#api-4-01) | F-01 | SCR-002 | POST | `/acc/api/signup/` | 누구나 | 회원가입 |
+| [API-4-02](#api-4-02) | F-02 | SCR-001 | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
+| [API-4-03](#api-4-03) | F-02 | SCR-001 · 003 · 004 (`api.js` 자동) | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
+| [API-4-04](#api-4-04) | F-03 | SCR-001 · 003 · 004 | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
+| [API-4-05](#api-4-05) | F-05 · F-06 · F-07 · F-08 | SCR-003 | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
+| [API-4-06](#api-4-06) | F-09 | SCR-003 | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
+| [API-4-07](#api-4-07) | F-09 | SCR-003 | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
+| [API-4-08](#api-4-08) | F-10 | SCR-003 | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
+| [API-4-09](#api-4-09) | F-13 · F-14 · F-15 | SCR-004 | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
+| [API-6-01](#api-6-01) | F-05 | - (Django 내부) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
+| [API-6-02](#api-6-02) | F-05 | - (Django 내부) | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
 
 로그아웃은 API가 없습니다. 브라우저에 저장한 토큰 2개를 지우고 로그인 화면으로 이동합니다. (5장)
 
@@ -66,7 +66,7 @@
 
 ## 4. 업무 API 상세 (브라우저 → Django)
 
-### API-01 회원가입 `POST /acc/api/signup/`
+### <a id="api-4-01"></a>API-4-01 회원가입 `POST /acc/api/signup/`
 
 요청
 ```json
@@ -91,7 +91,7 @@
 }
 ```
 
-### API-02 로그인 (JWT 발급) `POST /acc/api/token/`
+### <a id="api-4-02"></a>API-4-02 로그인 (JWT 발급) `POST /acc/api/token/`
 
 Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 
@@ -110,7 +110,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "No active account found with the given credentials" }
 ```
 
-### API-03 access 재발급 `POST /acc/api/token/refresh/`
+### <a id="api-4-03"></a>API-4-03 access 재발급 `POST /acc/api/token/refresh/`
 
 요청
 ```json
@@ -127,7 +127,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "Token is invalid", "code": "token_not_valid" }
 ```
 
-### API-04 내 정보 `GET /acc/api/me/`
+### <a id="api-4-04"></a>API-4-04 내 정보 `GET /acc/api/me/`
 
 응답 200
 ```json
@@ -142,7 +142,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 | 토큰 없음 | `{"detail": "자격 인증 데이터가 제공되지 않았습니다."}` |
 | 만료 · 위조 | `{"detail": "Given token not valid for any token type", "code": "token_not_valid", ...}` |
 
-### API-05 AI 추론 `POST /insp/api/inference/`
+### <a id="api-4-05"></a>API-4-05 AI 추론 `POST /insp/api/inference/`
 
 요청: `multipart/form-data`
 
@@ -152,7 +152,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 
 처리 순서
 1. 이미지 검사 (아니면 400)
-2. `ai_gateway.aig_analyze_image()` → FastAPI `POST /predict` 에 **원본 파일 그대로** 전송 (AI-02)
+2. `ai_gateway.aig_analyze_image()` → FastAPI `POST /predict` 에 **원본 파일 그대로** 전송 (API-6-02)
 3. 응답 검증 · 변환 → **Django 가 OK/NG 판정** (6장)
 4. `insp_record_inference()` → 추론 시도 · 원본 · 결과 · 박스 · 마트 저장 (실패도 저장)
 
@@ -192,7 +192,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 { "detail": "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요." }
 ```
 
-### API-06 내 검사 목록 `GET /insp/api/attempts/`
+### <a id="api-4-06"></a>API-4-06 내 검사 목록 `GET /insp/api/attempts/`
 
 - 로그인한 회원 **본인의 기록만**, 최신순 50건
 - 실패한 시도는 `decision` · `box_count` 가 `null`
@@ -209,7 +209,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 ]
 ```
 
-### API-07 검사 상세 `GET /insp/api/attempts/<id>/`
+### <a id="api-4-07"></a>API-4-07 검사 상세 `GET /insp/api/attempts/<id>/`
 
 응답 200 (성공한 검사)
 ```json
@@ -232,13 +232,13 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 - 실패한 검사는 `"result": null`
 - **다른 회원의 번호면 404** — 403을 주면 "그 번호의 기록이 있다"는 사실이 알려지므로, 처음부터 본인 기록 안에서만 찾습니다.
 
-### API-08 검사 원본 사진 `GET /insp/api/attempts/<id>/image/`
+### <a id="api-4-08"></a>API-4-08 검사 원본 사진 `GET /insp/api/attempts/<id>/image/`
 
 - 응답: 이미지 파일 (`image/jpeg` 등). 레이크하우스 원본(`media/raw/...`)을 읽어서 돌려줌
 - 본인 기록이 아니면 404, 기록은 있는데 사진 파일이 없어도 404
 - 김치 사진은 NDA 자료라 `/media/` 로 공개하지 않고 **이 API로만** 봅니다. `<img src>` 는 토큰을 못 보내므로, 화면은 axios 로 `blob` 을 받아 `URL.createObjectURL()` 로 표시합니다.
 
-### API-09 관리자 통계 `GET /dash/api/stats/`
+### <a id="api-4-09"></a>API-4-09 관리자 통계 `GET /dash/api/stats/`
 
 응답 200 (계산 기준은 03-4 KPI정의)
 ```json
@@ -324,7 +324,7 @@ sequenceDiagram
 | 클래스 | 0 leaf_paper · 1 plastic_stone_metal · 2 branch · 3 insect · 4 rubber_glove_unused · 5 disease_browning · 6 green_onion_pepper | `AI/detection-model/configs/dataset.yaml` = 모델 `names` |
 | 로딩 | 서버 시작 때 1번 (`lifespan` + `lru_cache`), 요청마다 재사용. 동시 요청이 와도 추론은 한 번에 하나씩 (`predict_lock`) | `ai-server/app/main.py`, `model.py` |
 
-### AI-01 상태 확인 `GET /health`
+### <a id="api-6-01"></a>API-6-01 상태 확인 `GET /health`
 
 응답 200
 ```json
@@ -333,7 +333,7 @@ sequenceDiagram
 
 - 모델 파일이 없으면 서버가 시작되지 않습니다(시작할 때 로딩). 그래서 `/health` 가 응답하면 모델도 준비된 상태입니다.
 
-### AI-02 이물 검출 `POST /predict`
+### <a id="api-6-02"></a>API-6-02 이물 검출 `POST /predict`
 
 요청: `multipart/form-data`
 
