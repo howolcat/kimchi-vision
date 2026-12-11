@@ -2,12 +2,12 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.15 |
+| 버전 | v2.16 |
 | 작성일 | 2026-12-11 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
 
-- 기능 ID(F-xx)는 01 기능정의서, 화면은 05 화면설계서, 저장 컬럼은 03-1 테이블명세를 봅니다.
+- 기능 ID(F-3-xx)는 01 기능정의서, 화면은 05 화면설계서, 저장 컬럼은 03-1 테이블명세를 봅니다.
 - 실제 호출 결과와 증거 사진은 06-1 기능검증 · 06-2 변경검증에 있습니다.
 
 ---
@@ -46,19 +46,19 @@
 
 ## 3. API 목록
 
-| API ID | 기능 ID | 화면 | Method | 주소 | 권한 | 설명 |
+| API ID | 화면 | 기능 ID | Method | 주소 | 권한 | 설명 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [API-4-01](#api-4-01) | F-01 | SCR-002 | POST | `/acc/api/signup/` | 누구나 | 회원가입 |
-| [API-4-02](#api-4-02) | F-02 | SCR-001 | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
-| [API-4-03](#api-4-03) | F-02 | SCR-001 · 003 · 004 (`api.js` 자동) | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
-| [API-4-04](#api-4-04) | F-03 | SCR-001 · 003 · 004 | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
-| [API-4-05](#api-4-05) | F-05 · F-06 · F-07 · F-08 | SCR-003 | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
-| [API-4-06](#api-4-06) | F-09 | SCR-003 | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
-| [API-4-07](#api-4-07) | F-09 | SCR-003 | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
-| [API-4-08](#api-4-08) | F-10 | SCR-003 | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
-| [API-4-09](#api-4-09) | F-13 · F-14 · F-15 | SCR-004 | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
-| [API-6-01](#api-6-01) | F-05 | - (Django 내부) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
-| [API-6-02](#api-6-02) | F-05 | - (Django 내부) | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
+| [API-4-01](#api-4-01) | SCR-002 | [F-3-01](01_기능정의서.md#f-3-01) | POST | `/acc/api/signup/` | 누구나 | 회원가입 |
+| [API-4-02](#api-4-02) | SCR-001 | [F-3-02](01_기능정의서.md#f-3-02) | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
+| [API-4-03](#api-4-03) | SCR-001 · 003 · 004 (`api.js` 자동) | [F-3-02](01_기능정의서.md#f-3-02) | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
+| [API-4-04](#api-4-04) | SCR-001 · 003 · 004 | [F-3-03](01_기능정의서.md#f-3-03) | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
+| [API-4-05](#api-4-05) | SCR-003 | [F-3-05](01_기능정의서.md#f-3-05) · [F-3-06](01_기능정의서.md#f-3-06) · [F-3-07](01_기능정의서.md#f-3-07) · [F-3-08](01_기능정의서.md#f-3-08) | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
+| [API-4-06](#api-4-06) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
+| [API-4-07](#api-4-07) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
+| [API-4-08](#api-4-08) | SCR-003 | [F-3-10](01_기능정의서.md#f-3-10) | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
+| [API-4-09](#api-4-09) | SCR-004 | [F-3-13](01_기능정의서.md#f-3-13) · [F-3-14](01_기능정의서.md#f-3-14) · [F-3-15](01_기능정의서.md#f-3-15) | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
+| [API-6-01](#api-6-01) | - (Django 내부) | [F-3-05](01_기능정의서.md#f-3-05) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
+| [API-6-02](#api-6-02) | - (Django 내부) | [F-3-05](01_기능정의서.md#f-3-05) | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
 
 로그아웃은 API가 없습니다. 브라우저에 저장한 토큰 2개를 지우고 로그인 화면으로 이동합니다. (5장)
 

@@ -8,7 +8,7 @@ from .services import dash_get_stats
 
 def dash_page(request):
     """
-    [관리자 통계 화면] F-13 ~ F-15
+    [관리자 통계 화면] F-3-13 ~ F-3-15
     GET /dash/
 
     - 화면(HTML)만 돌려줌. 로그인 확인은 auth.js, 관리자 확인은 dash_stats_api(IsAdminUser) 가 함

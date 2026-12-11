@@ -72,7 +72,7 @@ def insp_inference_api(request):
 @permission_classes([IsAuthenticated])
 def insp_attempt_list_api(request):
     """
-    [내 검사 목록] F-09
+    [내 검사 목록] F-3-09
     GET /insp/api/attempts/
 
     - 로그인한 사람 본인의 기록만, 최신순(Meta.ordering) 50개
@@ -86,7 +86,7 @@ def insp_attempt_list_api(request):
 @permission_classes([IsAuthenticated])
 def insp_attempt_detail_api(request, attempt_id):
     """
-    [검사 상세] F-09
+    [검사 상세] F-3-09
     GET /insp/api/attempts/<attempt_id>/
 
     - 본인 기록이 아니면 404 (다른 사람 기록이 있다는 사실도 숨김)
@@ -98,7 +98,7 @@ def insp_attempt_detail_api(request, attempt_id):
 @permission_classes([IsAuthenticated])
 def insp_attempt_image_api(request, attempt_id):
     """
-    [검사 원본 사진] F-10
+    [검사 원본 사진] F-3-10
     GET /insp/api/attempts/<attempt_id>/image/
 
     - 본인 기록만 (아니면 404) → 김치 이미지는 NDA 라서 /media/ 를 통째로 열지 않음

@@ -44,7 +44,7 @@ def dash_build_mart(attempt: InspInferenceAttempt) -> DashInspectionMart:
 
 def dash_get_stats():
     """
-    [관리자 통계] F-13 ~ F-15 (03-4 KPI정의 기준)
+    [관리자 통계] F-3-13 ~ F-3-15 (03-4 KPI정의 기준)
 
     - summary : 전체 검사 수, 불량 판정률, 작업 실패율, 평균 추론 시간
     - daily   : 한국 날짜별 전체 · OK · NG · 실패 (settings.TIME_ZONE = Asia/Seoul)
@@ -62,7 +62,7 @@ def dash_get_stats():
         "failed": Count("id", filter=Q(status=InspInferenceAttempt.Status.FAILED)),
     }
 
-    # 1️⃣ 요약 (F-14) : SQL 한 번으로 건수 + 평균 (Avg 는 실패 건 NULL 을 자동으로 뺌)
+    # 1️⃣ 요약 (F-3-14) : SQL 한 번으로 건수 + 평균 (Avg 는 실패 건 NULL 을 자동으로 뺌)
     s = marts.aggregate(**counts, avg_ms=Avg("inference_ms"))
     judged = s["ok"] + s["ng"]      # 불량률 분모 : 판정이 난 건수
 
@@ -73,10 +73,10 @@ def dash_get_stats():
         "avg_inference_ms": round(s["avg_ms"], 1) if s["avg_ms"] is not None else None,
     }
 
-    # 2️⃣ 일별 (F-13) : 날짜로 자르고 → 묶고 → 날짜마다 건수 (최신 날짜 먼저)
+    # 2️⃣ 일별 (F-3-13) : 날짜로 자르고 → 묶고 → 날짜마다 건수 (최신 날짜 먼저)
     daily = marts.annotate(day=TruncDate("requested_at")).values("day").annotate(**counts).order_by("-day")
 
-    # 3️⃣ 이물 종류별 (F-15) : DB 가 바로 세서 빠름
+    # 3️⃣ 이물 종류별 (F-3-15) : DB 가 바로 세서 빠름
     labels = InspDetectionBox.objects.values("label").annotate(count=Count("id")).order_by("-count", "label")
 
     return {"summary": summary, "daily": list(daily), "labels": list(labels)}
