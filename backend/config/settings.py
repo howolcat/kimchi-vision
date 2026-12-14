@@ -193,6 +193,10 @@ LOGGING = {
     },
 }
 
+# 10회차 비동기 검사 : Celery 가 작업을 주고받을 Redis 주소
+# (작업 상태 · 검사 결과는 PostgreSQL 에 저장하므로 Celery 결과 저장소는 쓰지 않음)
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+
 AI_SERVER_URL = "http://127.0.0.1:8001"
 AI_SERVER_TIMEOUT = 30   # 초
 

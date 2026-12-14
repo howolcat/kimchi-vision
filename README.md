@@ -120,6 +120,14 @@ sudo -u postgres psql                     # 아래 3줄은 psql 안에서 (붙�
 psql -h 127.0.0.1 -U kimchi_user -d kimchi_vision -c "select current_user, current_database(), version();"
 ```
 
+Redis (10회차, AI 검사 작업 큐):
+
+```bash
+sudo apt install -y redis-server
+sudo service redis-server start
+redis-cli ping                            # PONG
+```
+
 ### 2. 설치 (처음 한 번)
 
 ```bash
@@ -141,7 +149,7 @@ python manage.py shell -c "from django.db import connection as c; print(c.vendor
 python manage.py createsuperuser         # 관리자 계정
 ```
 
-### 3. 실행 (터미널 2개)
+### 3. 실행 (터미널 3개, PostgreSQL · Redis 는 켜져 있어야 함)
 
 ```bash
 # 터미널 ① AI 서버 (:8001)
@@ -152,6 +160,11 @@ uv run uvicorn app.main:app --port 8001
 cd backend
 source .venv/bin/activate
 python manage.py runserver
+
+# 터미널 ③ Celery Worker (Redis 큐의 작업을 꺼내 실행)
+cd backend
+source .venv/bin/activate
+celery -A config worker -l info
 ```
 
 | 주소 | 확인 |
