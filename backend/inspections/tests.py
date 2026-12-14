@@ -1,6 +1,6 @@
 """
 [AI 검사 · 통계 테스트] 8회차 회귀 검증용 (python manage.py test)
-- API-4-05 추론 · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계 · API-4-10 비동기 접수 (10회차)
+- API-4-05 추론 · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계 · API-4-10 비동기 접수 · Worker Task (10회차)
 - AI 서버 대신 requests.post 를 가짜 응답으로 바꿔서 실행 (AI 서버 없이 실행 가능)
 - 원본 사진은 임시 폴더에 저장 (실제 media/ 를 건드리지 않음)
 """
@@ -22,6 +22,7 @@ from dashboard.models import DashInspectionMart, DashLakehouseRaw
 
 from .models import InspDetectionBox, InspDevice, InspInferenceAttempt, InspInferenceResult
 from .services import insp_create_attempt, insp_save_result
+from .tasks import insp_inference_task
 
 THREE_BOXES = [
     {"label": "plastic_stone_metal", "confidence": 0.91, "bbox": [1, 1, 10, 10]},
@@ -192,6 +193,44 @@ class InspApiTests(APITestCase):
         self.assertEqual(InspInferenceResult.objects.count(), 1)
         self.assertEqual(InspDetectionBox.objects.count(), 3)
         self.assertEqual(DashInspectionMart.objects.count(), 1)
+
+    def test_task_success(self, post):
+        """Worker Task : 저장된 원본으로 추론 → QUEUED → SUCCESS, 시작 · 완료 시간, 결과 · 박스 · 마트 저장"""
+        post.return_value = _insp_fake_ai(THREE_BOXES)
+        attempt = insp_create_attempt(self.user, _insp_make_image())
+
+        insp_inference_task.apply(args=[attempt.id])     # Redis 없이 이 자리에서 바로 실행
+
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, "SUCCESS")
+        self.assertIsNotNone(attempt.started_at)
+        self.assertIsNotNone(attempt.finished_at)
+        self.assertEqual(InspDetectionBox.objects.count(), 3)
+        self.assertEqual(DashInspectionMart.objects.count(), 1)
+        self.assertEqual(post.call_args.kwargs["headers"], {"X-Request-ID": str(attempt.id)})
+
+    def test_task_ai_server_down(self, post):
+        """Worker Task : AI 서버 연결 실패 → FAILED, 결과 없음 (가짜 OK/NG 저장 안 함)"""
+        post.side_effect = requests.ConnectionError("Connection refused")
+        attempt = insp_create_attempt(self.user, _insp_make_image())
+
+        insp_inference_task.apply(args=[attempt.id])
+
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, "FAILED")
+        self.assertIn("Connection refused", attempt.error_message)
+        self.assertFalse(InspInferenceResult.objects.exists())
+
+    def test_task_runs_once(self, post):
+        """같은 작업이 두 번 실행돼도 추론 · 저장은 한 번 (두 번째는 QUEUED 가 아니라서 건너뜀)"""
+        post.return_value = _insp_fake_ai(THREE_BOXES)
+        attempt = insp_create_attempt(self.user, _insp_make_image())
+
+        insp_inference_task.apply(args=[attempt.id])
+        insp_inference_task.apply(args=[attempt.id])
+
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(InspInferenceResult.objects.count(), 1)
 
     def test_stats_admin_only(self, post):
         """관리자 통계 : 일반 회원 403 · 로그인 없음 401"""
