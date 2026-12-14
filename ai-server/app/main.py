@@ -1,11 +1,17 @@
+import logging
+import time
 from contextlib import asynccontextmanager
 from io import BytesIO
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from PIL import Image
 
 from .config import MAX_UPLOAD_BYTES, MODEL_NAME, MODEL_PATH
 from .model import get_model, predict
+
+# 10회차 AI 검사 흐름 로그 (터미널 출력). Django 와 같은 key=value 형식
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger("ai_server")
 
 
 @asynccontextmanager
@@ -33,11 +39,12 @@ def health():
 
 
 @app.post("/predict")
-def predict_api(image: UploadFile = File(...)):
+def predict_api(image: UploadFile = File(...), x_request_id: str | None = Header(None)):
     """
     [이물 검출]
     POST /predict (multipart/form-data)
     - image : 검사할 이미지
+    - X-Request-ID 헤더 : Django 가 보낸 요청 번호 (로그 연결용, 없어도 됨)
 
     흐름:
     1. 용량 검사 (10MB 초과 → 413)
@@ -45,6 +52,9 @@ def predict_api(image: UploadFile = File(...)):
     3. YOLO 추론
     4. 결과 반환
     """
+
+    start = time.perf_counter()
+    logger.info("req_id=%s component=fastapi event=predict_received", x_request_id)
 
     # 1️⃣ 용량 검사 (10MB + 1바이트까지만 읽어서 초과 여부 판단)
     data = image.file.read(MAX_UPLOAD_BYTES + 1)
@@ -60,6 +70,8 @@ def predict_api(image: UploadFile = File(...)):
 
     # 3️⃣ 추론
     result = predict(pil_image)
+    logger.info("req_id=%s component=fastapi event=predict_done detections=%d inference_ms=%.1f duration_ms=%.1f",
+                x_request_id, len(result["detections"]), result["inference_ms"], (time.perf_counter() - start) * 1000)
 
     # 4️⃣ 결과 반환
     return {

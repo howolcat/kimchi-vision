@@ -1,5 +1,10 @@
+import logging
+import time
+
 import requests
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 
 class AigServerError(Exception):
@@ -9,11 +14,12 @@ class AigServerError(Exception):
     """
 
 
-def aig_analyze_image(image_file):
+def aig_analyze_image(image_file, request_id=None):
     """
     [AI 분석] FastAPI 서버(ai-server/)에 이미지를 보내고, 받은 검출 결과로 OK/NG 를 판정
 
-    입력 : 업로드 파일 (serializer 가 이미지인지 검사한 파일)
+    입력 : 업로드 파일 (serializer 가 이미지인지 검사한 파일),
+           request_id (로그용 요청 번호. FastAPI 에도 X-Request-ID 헤더로 전달 → 같은 번호로 로그 연결)
     출력 :
     {
         "is_defect": bool,
@@ -29,16 +35,24 @@ def aig_analyze_image(image_file):
     # 1️⃣ 원본 파일을 그대로 전송 (다시 압축하지 않음 → 교과 8 추론과 같은 입력)
     # serializer 검사 때 읽은 위치를 처음으로 되돌림
     image_file.seek(0)
+    logger.info("req_id=%s component=django event=fastapi_request target=/predict", request_id)
+    start = time.perf_counter()
     try:
         response = requests.post(
             f"{settings.AI_SERVER_URL}/predict",
             files={"image": (image_file.name, image_file, image_file.content_type)},
+            headers={"X-Request-ID": request_id},
             timeout=settings.AI_SERVER_TIMEOUT,
         )
         response.raise_for_status()
     except requests.RequestException as error:
         # 연결 실패 · 시간 초과 · 오류 응답(4xx · 5xx)
+        logger.error("req_id=%s component=django event=fastapi_error duration_ms=%.1f error=%s",
+                     request_id, (time.perf_counter() - start) * 1000, error)
         raise AigServerError(str(error)) from error
+
+    logger.info("req_id=%s component=django event=fastapi_response http_status=%s duration_ms=%.1f",
+                request_id, response.status_code, (time.perf_counter() - start) * 1000)
 
     # 2️⃣ 응답 검증 · 변환 (필드가 없거나 모양이 다르면 실패로 처리)
     try:

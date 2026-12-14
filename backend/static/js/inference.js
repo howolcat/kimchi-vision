@@ -98,6 +98,8 @@ document.addEventListener("DOMContentLoaded", function () {
         resultBox.innerHTML = `<p class="muted">AI 추론 중입니다...</p>`;
         insp_clear_boxes();
 
+        const start = performance.now();   // 로그 : 버튼 클릭 → 응답까지 걸린 시간
+
         try {
             const formData = new FormData();
             formData.append("image", file);
@@ -107,10 +109,12 @@ document.addEventListener("DOMContentLoaded", function () {
             //               (기본 10초면 화면은 실패인데 서버는 SUCCESS 로 저장할 수 있음)
             const response = await api.post("/insp/api/inference/", formData, { timeout: 35000 });
 
+            console.info(`[insp] job_id=${response.data.attempt_id} http_status=${response.status} duration_ms=${(performance.now() - start).toFixed(1)}`);
+
             insp_render_result(response.data);
             insp_draw_boxes(response.data.detections);   // ① 사진 위에 박스 (boxes.js)
         } catch (error) {
-            console.error("AI 추론 실패:", error.response?.data || error);
+            console.error(`[insp] http_status=${error.response?.status} duration_ms=${(performance.now() - start).toFixed(1)}`, error.response?.data || error);
             resultBox.innerHTML = `<p class="error-text">추론 실패: ${com_get_error_message(error)}</p>`;
         } finally {
             inferBtn.textContent = "AI 추론";

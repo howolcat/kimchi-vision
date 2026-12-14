@@ -1,4 +1,6 @@
 import hashlib
+import logging
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -11,6 +13,8 @@ from dashboard.models import DashLakehouseRaw
 from dashboard.services import dash_build_mart
 
 from .models import InspAIModel, InspDetectionBox, InspDevice, InspInferenceAttempt, InspInferenceResult
+
+logger = logging.getLogger(__name__)
 
 
 def _insp_save_raw_image(image_file):
@@ -60,6 +64,7 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
     ai_model = InspAIModel.objects.get(model_key=settings.AI_MODEL_KEY)
 
     # 원본 파일은 DB 묶음 밖에서 먼저 저장 (파일은 transaction 으로 되돌릴 수 없음)
+    start = time.perf_counter()   # 로그 : 파일 저장 + DB 저장 시간
     object_uri, file_sha256 = _insp_save_raw_image(image_file)
 
     with transaction.atomic():
@@ -115,4 +120,6 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
         # 5️⃣ 검사 마트 1줄 (시도 · 결과 · 박스 값을 한 줄로 펼침)
         dash_build_mart(attempt)
 
+    logger.info("job_id=%s component=django event=db_saved status=%s box_count=%s duration_ms=%.1f",
+                attempt.id, attempt.status, len(result["detections"]) if result else 0, (time.perf_counter() - start) * 1000)
     return attempt

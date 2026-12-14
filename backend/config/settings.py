@@ -180,6 +180,19 @@ SIMPLE_JWT = {
 }
 
 # AI 서버(FastAPI) 주소
+# 10회차 AI 검사 흐름 로그 (터미널 출력)
+# 한 줄 = key=value. 같은 job_id(추론 시도 번호) · req_id(요청 번호) 로 Django → FastAPI → DB 흐름을 따라감
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {
+        "inspections": {"handlers": ["console"], "level": "INFO"},
+        "ai_gateway": {"handlers": ["console"], "level": "INFO"},
+    },
+}
+
 AI_SERVER_URL = "http://127.0.0.1:8001"
 AI_SERVER_TIMEOUT = 30   # 초
 

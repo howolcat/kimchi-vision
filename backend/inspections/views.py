@@ -1,3 +1,7 @@
+import logging
+import time
+import uuid
+
 from django.http import FileResponse, Http404
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, render
@@ -13,6 +17,8 @@ from ai_gateway.services import AigServerError, aig_analyze_image   # AI 서버 
 from .models import InspInferenceAttempt
 from .serializers import InspAttemptDetailSerializer, InspAttemptListSerializer, InspInferenceSerializer
 from .services import insp_record_inference
+
+logger = logging.getLogger(__name__)
 
 def insp_page(request):
     """
@@ -37,6 +43,11 @@ def insp_inference_api(request):
     - 실제 추론은 FastAPI AI 서버(ai-server/, :8001)가 담당 → ai_gateway 를 통해 호출
     """
 
+    # 0️⃣ 로그 : 기록(job_id)이 생기기 전까지는 요청 번호(req_id)로 이 요청을 구분
+    req_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    logger.info("req_id=%s component=django event=request_received user_id=%s", req_id, request.user.id)
+
     # 1️⃣ 요청 검사
     serializer = InspInferenceSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -46,10 +57,12 @@ def insp_inference_api(request):
     # 2️⃣ AI 분석 (ai_gateway → FastAPI 서버, 원본 파일 그대로 전송)
     # AI 서버가 꺼져 있거나 · 응답이 없거나 · 응답이 잘못되면 503
     try:
-        result = aig_analyze_image(image_file)
+        result = aig_analyze_image(image_file, request_id=req_id)
     except AigServerError as error:
         # 실패도 기록 (추론 시도 FAILED + 실패 이유)
-        insp_record_inference(request.user, image_file, error_message=str(error))
+        attempt = insp_record_inference(request.user, image_file, error_message=str(error))
+        logger.error("job_id=%s req_id=%s component=django event=response_sent status=FAILED http_status=503 duration_ms=%.1f",
+                     attempt.id, req_id, (time.perf_counter() - start) * 1000)
         return Response(
             {"detail": "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -57,6 +70,8 @@ def insp_inference_api(request):
 
     # 3️⃣ 검사 기록 저장 (시도 · 원본 · 결과 · 박스 · 마트)
     attempt = insp_record_inference(request.user, image_file, result=result)
+    logger.info("job_id=%s req_id=%s component=django event=response_sent status=SUCCESS http_status=200 duration_ms=%.1f",
+                attempt.id, req_id, (time.perf_counter() - start) * 1000)
 
     # 4️⃣ 결과 반환 (attempt_id : 저장된 추론 시도 번호, width · height 는 AI 서버가 알려준 원본 크기)
     return Response(
