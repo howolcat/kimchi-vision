@@ -5,6 +5,7 @@ import uuid
 from django.http import FileResponse, Http404
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, render
+from kombu.exceptions import OperationalError
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -16,7 +17,8 @@ from ai_gateway.services import AigServerError, aig_analyze_image   # AI 서버 
 
 from .models import InspInferenceAttempt
 from .serializers import InspAttemptDetailSerializer, InspAttemptListSerializer, InspInferenceSerializer
-from .services import insp_record_inference
+from .services import insp_create_attempt, insp_record_inference, insp_save_result
+from .tasks import insp_inference_task
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +83,53 @@ def insp_inference_api(request):
             **result,
         },
         status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def insp_inference_async_api(request):
+    """
+    [AI 추론 접수] 10회차 비동기
+    POST /insp/api/inference/async/
+
+    - 검사 요청을 저장(QUEUED)하고 Redis 작업 큐에 등록한 뒤 바로 202 로 응답 (추론 완료를 기다리지 않음)
+    - 실제 추론 · 결과 저장은 Celery Worker 가 함 (tasks.insp_inference_task)
+    - 결과는 GET /insp/api/attempts/<attempt_id>/ 로 조회 (status 가 SUCCESS · FAILED 가 될 때까지)
+    """
+
+    # 0️⃣ 로그 : 기록(job_id)이 생기기 전까지는 요청 번호(req_id)로 구분
+    req_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    logger.info("req_id=%s component=django event=request_received user_id=%s", req_id, request.user.id)
+
+    # 1️⃣ 요청 검사 (동기 API 와 같은 serializer)
+    serializer = InspInferenceSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    # 2️⃣ 접수 저장 : 원본 · 추론 시도(QUEUED). 함수가 끝나면 DB 커밋까지 끝남
+    attempt = insp_create_attempt(request.user, serializer.validated_data["image"])
+
+    # 3️⃣ 작업 큐 등록 (커밋된 뒤라 Worker 가 꺼냈을 때 기록이 반드시 있음). 큐에는 번호만 보냄
+    try:
+        task = insp_inference_task.delay(attempt.id)
+    except OperationalError as error:
+        # Redis 가 꺼져 있으면 접수 실패 : 시도를 FAILED 로 남기고 503 (접수 성공으로 보이지 않게)
+        insp_save_result(attempt, error_message=f"작업 큐 등록 실패: {error}")
+        logger.error("job_id=%s req_id=%s component=django event=task_publish_failed http_status=503 duration_ms=%.1f error=%s",
+                     attempt.id, req_id, (time.perf_counter() - start) * 1000, error)
+        return Response(
+            {"detail": "검사 요청을 접수하지 못했습니다. 잠시 후 다시 시도해주세요."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    # 4️⃣ 접수 응답 (attempt_id = 작업 ID, 이 번호로 상태 · 결과 조회)
+    logger.info("job_id=%s req_id=%s task_id=%s component=django event=response_sent status=%s http_status=202 duration_ms=%.1f",
+                attempt.id, req_id, task.id, attempt.status, (time.perf_counter() - start) * 1000)
+    return Response(
+        {"attempt_id": attempt.id, "status": attempt.status},
+        status=status.HTTP_202_ACCEPTED,
     )
 
 @api_view(["GET"])

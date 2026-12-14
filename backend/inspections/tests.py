@@ -1,6 +1,6 @@
 """
 [AI 검사 · 통계 테스트] 8회차 회귀 검증용 (python manage.py test)
-- API-4-05 추론 · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계
+- API-4-05 추론 · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계 · API-4-10 비동기 접수 (10회차)
 - AI 서버 대신 requests.post 를 가짜 응답으로 바꿔서 실행 (AI 서버 없이 실행 가능)
 - 원본 사진은 임시 폴더에 저장 (실제 media/ 를 건드리지 않음)
 """
@@ -9,6 +9,7 @@ from io import BytesIO
 from unittest import mock
 
 import requests
+from kombu.exceptions import OperationalError
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -16,9 +17,11 @@ from PIL import Image
 from rest_framework.test import APITestCase
 
 from accounts.models import User
+from ai_gateway.services import aig_analyze_image
 from dashboard.models import DashInspectionMart, DashLakehouseRaw
 
 from .models import InspDetectionBox, InspDevice, InspInferenceAttempt, InspInferenceResult
+from .services import insp_create_attempt, insp_save_result
 
 THREE_BOXES = [
     {"label": "plastic_stone_metal", "confidence": 0.91, "bbox": [1, 1, 10, 10]},
@@ -148,6 +151,47 @@ class InspApiTests(APITestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         default_storage.delete(raw.object_uri.removeprefix("media/"))
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    @mock.patch("inspections.views.insp_inference_task.delay")
+    def test_async_accepted(self, delay, post):
+        """비동기 접수 → 202 + QUEUED, 큐에는 번호만 등록, 결과 · 마트는 아직 없음 (AI 서버 호출 안 함)"""
+        delay.return_value.id = "task-1"
+        response = self.client.post("/insp/api/inference/async/", {"image": _insp_make_image()})
+
+        attempt = InspInferenceAttempt.objects.get()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.data, {"attempt_id": attempt.id, "status": "QUEUED"})
+        delay.assert_called_once_with(attempt.id)
+        post.assert_not_called()
+        self.assertEqual((attempt.status, attempt.started_at, attempt.finished_at), ("QUEUED", None, None))
+        self.assertEqual(DashLakehouseRaw.objects.count(), 1)
+        self.assertFalse(InspInferenceResult.objects.exists())
+        self.assertFalse(DashInspectionMart.objects.exists())
+
+    @mock.patch("inspections.views.insp_inference_task.delay", side_effect=OperationalError("Connection refused"))
+    def test_async_queue_down(self, delay, post):
+        """Redis 꺼짐 → 503, 시도는 FAILED (접수 성공으로 남지 않음)"""
+        response = self.client.post("/insp/api/inference/async/", {"image": _insp_make_image()})
+
+        attempt = InspInferenceAttempt.objects.get()
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(attempt.status, "FAILED")
+        self.assertTrue(attempt.error_message.startswith("작업 큐 등록 실패"))
+        self.assertIsNotNone(attempt.finished_at)
+
+    def test_save_result_twice(self, post):
+        """같은 작업의 완료 저장이 두 번 와도 결과 · 박스 · 마트는 한 번만"""
+        post.return_value = _insp_fake_ai(THREE_BOXES)
+        attempt = insp_create_attempt(self.user, _insp_make_image())
+        result = aig_analyze_image(_insp_make_image())
+
+        insp_save_result(attempt, result=result)
+        insp_save_result(attempt, result=result)
+
+        self.assertEqual(InspInferenceAttempt.objects.get().status, "SUCCESS")
+        self.assertEqual(InspInferenceResult.objects.count(), 1)
+        self.assertEqual(InspDetectionBox.objects.count(), 3)
+        self.assertEqual(DashInspectionMart.objects.count(), 1)
 
     def test_stats_admin_only(self, post):
         """관리자 통계 : 일반 회원 403 · 로그인 없음 401"""

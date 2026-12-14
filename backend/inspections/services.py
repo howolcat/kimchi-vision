@@ -48,15 +48,14 @@ def _insp_save_raw_image(image_file):
     return object_uri, file_sha256
 
 
-def insp_record_inference(user, image_file, result=None, error_message=None):
+def insp_create_attempt(user, image_file):
     """
-    [검사 기록 저장] 추론 1회 → 시도 · 원본 · 결과 · 박스 · 마트
+    [접수 저장] 검사 요청 1회 → 원본 파일 · 추론 시도(QUEUED) · 레이크하우스 원본
 
-    - result 가 있으면 성공(SUCCESS), 없으면 실패(FAILED)로 기록
-    - result 모양은 ai_gateway.aig_analyze_image() 의 반환값과 같음
-    - DB 저장은 한 묶음(transaction)이라 중간에 에러가 나면 전부 취소됩니다.
+    - 10회차 비동기 : 이 함수가 끝나면 DB 커밋까지 끝난 상태 → 그다음에 작업 큐에 등록
+    - 결과 · 박스 · 마트는 insp_save_result() 가 저장
 
-    반환 : 저장된 추론 시도 (InspInferenceAttempt)
+    반환 : 저장된 추론 시도 (id = 작업 ID)
     """
 
     # 기준 정보 찾기 (migration 0003 이 만들어 둠). 없으면 파일을 만들기 전에 여기서 멈춤
@@ -68,17 +67,16 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
     object_uri, file_sha256 = _insp_save_raw_image(image_file)
 
     with transaction.atomic():
-        # 2️⃣ 추론 시도 (성공 · 실패 모두 1줄)
+        # 1️⃣ 추론 시도 (접수 상태)
         attempt = InspInferenceAttempt.objects.create(
             user=user,
             device=device,
             ai_model=ai_model,
             file_name=image_file.name,
-            status=InspInferenceAttempt.Status.SUCCESS if result else InspInferenceAttempt.Status.FAILED,
-            error_message=error_message,
+            status=InspInferenceAttempt.Status.QUEUED,
         )
 
-        # 3️⃣ 레이크하우스 원본 (이미지는 파일, DB에는 위치 · 해시 · 업로드 정보)
+        # 2️⃣ 레이크하우스 원본 (이미지는 파일, DB에는 위치 · 해시 · 업로드 정보)
         DashLakehouseRaw.objects.create(
             attempt=attempt,
             object_uri=object_uri,
@@ -90,7 +88,40 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
             },
         )
 
-        # 4️⃣ 성공했을 때만 결과 1줄 + 박스 N줄
+    logger.info("job_id=%s component=django event=attempt_created status=%s duration_ms=%.1f",
+                attempt.id, attempt.status, (time.perf_counter() - start) * 1000)
+    return attempt
+
+
+def insp_save_result(attempt, result=None, error_message=None):
+    """
+    [완료 저장] 추론 결과 → 결과 · 박스 · 마트 + 상태(SUCCESS / FAILED) · 완료 시간
+
+    - result 가 있으면 성공(SUCCESS), 없으면 실패(FAILED)로 기록
+    - result 모양은 ai_gateway.aig_analyze_image() 의 반환값과 같음
+    - DB 저장은 한 묶음(transaction)이라 중간에 에러가 나면 전부 취소됩니다.
+    - 이미 끝난 시도(SUCCESS · FAILED)면 다시 저장하지 않음 → 같은 작업이 두 번 실행돼도 중복 저장 없음
+
+    반환 : 저장된 추론 시도
+    """
+
+    start = time.perf_counter()   # 로그 : DB 저장 시간
+
+    with transaction.atomic():
+        # 같은 작업이 동시에 두 번 저장하지 않도록 이 줄을 잠그고 최신 상태를 다시 읽음
+        attempt = InspInferenceAttempt.objects.select_for_update().get(pk=attempt.pk)
+        if attempt.status in (InspInferenceAttempt.Status.SUCCESS, InspInferenceAttempt.Status.FAILED):
+            logger.warning("job_id=%s component=django event=save_skipped status=%s reason=already_finished",
+                           attempt.id, attempt.status)
+            return attempt
+
+        # 1️⃣ 추론 시도 : 상태 · 실패 이유 · 완료 시간
+        attempt.status = InspInferenceAttempt.Status.SUCCESS if result else InspInferenceAttempt.Status.FAILED
+        attempt.error_message = error_message
+        attempt.finished_at = timezone.now()
+        attempt.save(update_fields=["status", "error_message", "finished_at"])
+
+        # 2️⃣ 성공했을 때만 결과 1줄 + 박스 N줄
         if result:
             detections = result["detections"]
 
@@ -117,9 +148,19 @@ def insp_record_inference(user, image_file, result=None, error_message=None):
                 for d in detections
             ])
 
-        # 5️⃣ 검사 마트 1줄 (시도 · 결과 · 박스 값을 한 줄로 펼침)
+        # 3️⃣ 검사 마트 1줄 (시도 · 결과 · 박스 값을 한 줄로 펼침). 끝난 검사만 통계에 들어감
         dash_build_mart(attempt)
 
     logger.info("job_id=%s component=django event=db_saved status=%s box_count=%s duration_ms=%.1f",
                 attempt.id, attempt.status, len(result["detections"]) if result else 0, (time.perf_counter() - start) * 1000)
     return attempt
+
+
+def insp_record_inference(user, image_file, result=None, error_message=None):
+    """
+    [검사 기록 저장] 동기 API(insp_inference_api) 용 : 접수 저장 + 완료 저장을 한 번에
+
+    반환 : 저장된 추론 시도
+    """
+    attempt = insp_create_attempt(user, image_file)
+    return insp_save_result(attempt, result=result, error_message=error_message)

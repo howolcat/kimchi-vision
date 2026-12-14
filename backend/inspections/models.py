@@ -58,9 +58,12 @@ class InspInferenceAttempt(models.Model):
     """
     [추론 시도] 검사 요청 1회당 1줄
     - 성공해도, 실패해도 1줄 남습니다.
+    - 10회차 비동기 : 이 줄의 번호(id)가 작업 ID(job_id). 접수 QUEUED → Worker RUNNING → SUCCESS / FAILED
     """
 
     class Status(models.TextChoices):
+        QUEUED = "QUEUED", "대기"
+        RUNNING = "RUNNING", "처리 중"
         SUCCESS = "SUCCESS", "성공"
         FAILED = "FAILED", "실패"
 
@@ -83,9 +86,11 @@ class InspInferenceAttempt(models.Model):
         verbose_name="AI 모델",
     )
     file_name = models.CharField("입력 파일명", max_length=255)
-    status = models.CharField("성공/실패", max_length=10, choices=Status.choices)
+    status = models.CharField("상태", max_length=10, choices=Status.choices)
     error_message = models.TextField("실패 이유", null=True, blank=True)
     requested_at = models.DateTimeField("요청 날짜, 시간", default=timezone.now, db_index=True)
+    started_at = models.DateTimeField("처리 시작 시간", null=True, blank=True)    # Worker 가 작업을 꺼낸 시간
+    finished_at = models.DateTimeField("완료 시간", null=True, blank=True)        # 성공 · 실패가 정해진 시간
 
     class Meta:
         verbose_name = "추론 시도"
@@ -94,7 +99,7 @@ class InspInferenceAttempt(models.Model):
         ordering = ["-requested_at"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(status__in=["SUCCESS", "FAILED"]),
+                condition=Q(status__in=["QUEUED", "RUNNING", "SUCCESS", "FAILED"]),
                 name="attempt_status_valid",
             ),
         ]
