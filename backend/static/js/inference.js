@@ -58,32 +58,48 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // ------------------------------
-    // 결과 표시
+    // 결과 표시 (상세 API GET /insp/api/attempts/<id>/ 의 모양)
     // ------------------------------
-    function insp_render_result(data) {
-        const detections = data.detections || [];
+    function insp_render_result(attempt) {
+        const result = attempt.result;
 
-        const badge = data.is_defect
+        const badge = result.decision === "NG"
             ? `<span class="badge badge-ng">이물 검출</span>`
             : `<span class="badge badge-ok">정상</span>`;
 
-        const detectionItems = detections
-            .map((d) => `<li>${d.label || "-"} (${com_to_percent(d.confidence)})</li>`)
+        const boxItems = result.boxes
+            .map((b) => `<li>${b.label} (${com_to_percent(b.confidence)})</li>`)
             .join("");
 
         resultBox.innerHTML = `
             <p>${badge}</p>
-            <p><strong>신뢰도:</strong> ${data.is_defect ? com_to_percent(data.confidence) : "-"}</p>
-            <p><strong>검출 수:</strong> ${detections.length}개</p>
-            ${detectionItems ? `<ul class="detection-list">${detectionItems}</ul>` : ""}
-              <p class="muted">파일: ${com_escape_html(data.file_name)} (${data.width} × ${data.height})</p>
-            <p class="muted">모델: ${data.model_name} · 분석 시간 ${data.inference_ms} ms</p>
+            <p><strong>신뢰도:</strong> ${result.confidence === null ? "-" : com_to_percent(result.confidence)}</p>
+            <p><strong>검출 수:</strong> ${result.boxes.length}개</p>
+            ${boxItems ? `<ul class="detection-list">${boxItems}</ul>` : ""}
+            <p class="muted">파일: ${com_escape_html(attempt.file_name)} · 분석 시간 ${result.inference_ms} ms</p>
         `;
     }
 
     // ------------------------------
-    // ② AI 추론
-    // POST /insp/api/inference/
+    // 결과 기다리기 (10회차 비동기 Polling)
+    // - 1초마다 GET /insp/api/attempts/<id>/ → SUCCESS · FAILED 가 되면 그 상세를 돌려줌
+    // - 60번(약 60초)이 지나도 안 끝나면 null
+    // ------------------------------
+    async function insp_wait_result(attemptId) {
+        for (let i = 0; i < 60; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));   // 1초 쉬기
+
+            const { data } = await api.get(`/insp/api/attempts/${attemptId}/`);
+            if (data.status === "SUCCESS" || data.status === "FAILED") return data;
+
+            resultBox.innerHTML = `<p class="muted">${data.status === "RUNNING" ? "AI 추론 중입니다..." : "접수됨 · 대기 중입니다..."}</p>`;
+        }
+        return null;
+    }
+
+    // ------------------------------
+    // ② AI 추론 (10회차 비동기)
+    // POST /insp/api/inference/async/ → 202 접수 (attempt_id) → insp_wait_result 로 결과 기다리기
     // ------------------------------
     inferBtn.addEventListener("click", async function insp_run_inference() {
         const file = imageInput.files[0];
@@ -95,24 +111,32 @@ document.addEventListener("DOMContentLoaded", function () {
 
         inferBtn.disabled = true;
         inferBtn.textContent = "추론 중...";
-        resultBox.innerHTML = `<p class="muted">AI 추론 중입니다...</p>`;
+        resultBox.innerHTML = `<p class="muted">검사를 접수하는 중입니다...</p>`;
         insp_clear_boxes();
 
-        const start = performance.now();   // 로그 : 버튼 클릭 → 응답까지 걸린 시간
+        const start = performance.now();   // 로그 : 버튼 클릭 → 접수 응답 · 결과 표시까지 걸린 시간
 
         try {
             const formData = new FormData();
             formData.append("image", file);
 
-            // FormData 를 보내면 axios 가 multipart/form-data
-            // timeout 35초 : Django 가 AI 서버를 최대 30초(AI_SERVER_TIMEOUT) 기다리므로 그보다 길게
-            //               (기본 10초면 화면은 실패인데 서버는 SUCCESS 로 저장할 수 있음)
-            const response = await api.post("/insp/api/inference/", formData, { timeout: 35000 });
+            // FormData 를 보내면 axios 가 multipart/form-data. 접수만 하고 바로 응답 (추론은 Worker 가 함)
+            const response = await api.post("/insp/api/inference/async/", formData);
+            const attemptId = response.data.attempt_id;
+            console.info(`[insp] job_id=${attemptId} http_status=${response.status} accept_ms=${(performance.now() - start).toFixed(1)}`);
+            resultBox.innerHTML = `<p class="muted">접수됨 · 대기 중입니다...</p>`;
 
-            console.info(`[insp] job_id=${response.data.attempt_id} http_status=${response.status} duration_ms=${(performance.now() - start).toFixed(1)}`);
+            const attempt = await insp_wait_result(attemptId);
+            console.info(`[insp] job_id=${attemptId} status=${attempt ? attempt.status : "TIMEOUT"} total_ms=${(performance.now() - start).toFixed(1)}`);
 
-            insp_render_result(response.data);
-            insp_draw_boxes(response.data.detections);   // ① 사진 위에 박스 (boxes.js)
+            if (!attempt) {
+                resultBox.innerHTML = `<p class="error-text">결과가 늦어지고 있습니다. 잠시 뒤 검사 이력에서 확인해주세요.</p>`;
+            } else if (attempt.status === "FAILED") {
+                resultBox.innerHTML = `<p class="error-text">추론 실패: AI 서버 오류로 검사하지 못했습니다. 잠시 후 다시 시도해주세요.</p>`;
+            } else {
+                insp_render_result(attempt);
+                insp_draw_boxes(attempt.result.boxes);   // ① 사진 위에 박스 (boxes.js)
+            }
         } catch (error) {
             console.error(`[insp] http_status=${error.response?.status} duration_ms=${(performance.now() - start).toFixed(1)}`, error.response?.data || error);
             resultBox.innerHTML = `<p class="error-text">추론 실패: ${com_get_error_message(error)}</p>`;

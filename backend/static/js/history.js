@@ -114,11 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
             imagePreview.style.display = "block";
             document.getElementById("imagePlaceholder").style.display = "none";
 
-            // 이력 박스(x1 ~ y2) → insp_draw_boxes 가 받는 모양(bbox)으로 바꿔서 전달
-            const boxes = attempt.result
-                ? attempt.result.boxes.map((b) => ({ ...b, bbox: [b.x1, b.y1, b.x2, b.y2] }))
-                : [];
-            insp_draw_boxes(boxes);
+            insp_draw_boxes(attempt.result ? attempt.result.boxes : []);
         }, { once: true });
 
         imagePreview.src = imageUrl;

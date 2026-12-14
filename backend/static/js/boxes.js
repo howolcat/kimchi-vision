@@ -17,7 +17,7 @@ const CLASS_COLORS = {
     green_onion_pepper: "#111827",   // 검정
 };
 
-// boxes : [{ label, confidence, bbox: [x1, y1, x2, y2] }]
+// boxes : [{ label, confidence, x1, y1, x2, y2 }]  (상세 API GET /insp/api/attempts/<id>/ 의 boxes 그대로)
 function insp_draw_boxes(boxes) {
     insp_clear_boxes();
 
@@ -41,7 +41,7 @@ function insp_draw_boxes(boxes) {
 
     // 확신도 낮은 것부터 그림 → 나중에 그린(확신도 높은) 이름표가 위에 보임
     for (const b of [...boxes].sort((a, c) => a.confidence - c.confidence)) {
-        const [x1, y1, x2, y2] = b.bbox;
+        const { x1, y1, x2, y2 } = b;
         const color = CLASS_COLORS[b.label] || "var(--ng)";
 
         const el = document.createElement("div");
