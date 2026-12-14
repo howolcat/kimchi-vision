@@ -1,0 +1,3 @@
+날짜,작성자,구분,항목,세부내용,상태,관련
+2026-12-14,박건,Feat,10회차 0단계,AI 검사 동기 흐름 로그 추가 (views · ai_gateway · services · FastAPI · JS · LOGGING),완료,feat/10-async-inference
+2026-12-14,박건,Docs,PostgreSQL 백업 · 복구,README 5장 pg_dump · pg_restore · 07 10-2 ① 백업 절차 수정,완료,docs/README v2.17

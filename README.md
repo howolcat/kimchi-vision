@@ -177,6 +177,14 @@ PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지�
 - 9회차에 SQLite → PostgreSQL 로 바꿀 때 **기존 데이터는 옮기지 않고 새로 시작**했습니다 (실습 · 테스트 데이터). 06-2 변경검증 1-4 · 2장
 - 옮기기 전 SQLite DB 와 사진은 Git 밖에 보관합니다: `~/backup/kimchi-날짜-버전/` (`db.sqlite3` · `.env` · `media/`). 검증이 끝나도 지우지 않습니다.
 - DB 를 처음부터 다시 만들 때 (데이터가 모두 지워짐): `dropdb -h 127.0.0.1 -U kimchi_user kimchi_vision` → `createdb -h 127.0.0.1 -U kimchi_user kimchi_vision` → `python manage.py migrate` → `createsuperuser`
+- 큰 작업 전 백업 (서버를 끈 뒤, `.env` · `media/` 도 같은 폴더에 복사):
+
+  ```bash
+  mkdir -p ~/backup/kimchi-날짜-버전
+  pg_dump -h 127.0.0.1 -U kimchi_user -Fc kimchi_vision > ~/backup/kimchi-날짜-버전/kimchi_vision.dump
+  ```
+
+- 백업으로 되돌릴 때: `dropdb` → `createdb` (위와 같음) → `pg_restore -h 127.0.0.1 -U kimchi_user -d kimchi_vision ~/backup/kimchi-날짜-버전/kimchi_vision.dump`. 백업 안에 테이블 · migration 기록이 들어 있어서 `migrate` 는 하지 않습니다.
 
 ---
 
