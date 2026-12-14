@@ -187,9 +187,10 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(message)s"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    # propagate False : Celery Worker 도 자기 출력을 붙이므로, 같은 줄이 두 번 찍히지 않게 여기서만 출력
     "loggers": {
-        "inspections": {"handlers": ["console"], "level": "INFO"},
-        "ai_gateway": {"handlers": ["console"], "level": "INFO"},
+        "inspections": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "ai_gateway": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
