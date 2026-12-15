@@ -1,0 +1,7 @@
+# 이미지에 넣지 않을 파일 (빌드 기준 폴더 = backend/)
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+media/

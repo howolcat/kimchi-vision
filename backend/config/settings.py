@@ -198,7 +198,7 @@ LOGGING = {
 # (작업 상태 · 검사 결과는 PostgreSQL 에 저장하므로 Celery 결과 저장소는 쓰지 않음)
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
 
-AI_SERVER_URL = "http://127.0.0.1:8001"
+AI_SERVER_URL = os.environ.get("AI_SERVER_URL", "http://127.0.0.1:8001")
 AI_SERVER_TIMEOUT = 30   # 초
 
 # OK/NG 판정 기준 (업무 규칙은 Django 가 정함, AI 서버는 검출만)
