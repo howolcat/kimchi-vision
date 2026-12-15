@@ -54,5 +54,6 @@ def insp_inference_task(self, attempt_id):
         attempt = insp_save_result(attempt, result=result)
 
     log = logger.info if attempt.status == InspInferenceAttempt.Status.SUCCESS else logger.error
-    log("job_id=%s task_id=%s component=worker event=task_finished status=%s duration_ms=%.1f error=%s",
-        attempt_id, self.request.id, attempt.status, (time.perf_counter() - start) * 1000, attempt.error_message)
+    log("job_id=%s task_id=%s component=worker event=task_finished status=%s duration_ms=%.1f%s",
+        attempt_id, self.request.id, attempt.status, (time.perf_counter() - start) * 1000,
+        f" error={attempt.error_message}" if attempt.error_message else "")   # 실패일 때만 error 를 붙임

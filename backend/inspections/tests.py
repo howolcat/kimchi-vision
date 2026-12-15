@@ -1,7 +1,8 @@
 """
 [AI 검사 · 통계 테스트] 8회차 회귀 검증용 (python manage.py test)
-- API-4-05 추론 · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계 · API-4-10 비동기 접수 · Worker Task (10회차)
+- API-4-10 비동기 접수 · Worker Task (10회차) · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계
 - AI 서버 대신 requests.post 를 가짜 응답으로 바꿔서 실행 (AI 서버 없이 실행 가능)
+- Worker Task 는 Redis 에 넣지 않고 apply() 로 그 자리에서 바로 실행 (Redis · Worker 없이 실행 가능)
 - 원본 사진은 임시 폴더에 저장 (실제 media/ 를 건드리지 않음)
 """
 import tempfile
@@ -57,13 +58,23 @@ class InspApiTests(APITestCase):
         self.user = User.objects.create_user(username="user01", password="1234")
         self.client.force_authenticate(self.user)
 
-    def test_ng_three_boxes(self, post):
-        """이물 3개 → NG, 결과 1건 · 상세 3건 · 원본 1건 · 마트 1건"""
-        post.return_value = _insp_fake_ai(THREE_BOXES)
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+    def _insp_inspect(self, image=None):
+        """비동기 접수(API-4-10) → 큐 대신 Worker Task 를 그 자리에서 바로 실행"""
+        with mock.patch("inspections.views.insp_inference_task.delay",
+                        side_effect=lambda attempt_id: insp_inference_task.apply(args=[attempt_id])):
+            return self.client.post("/insp/api/inference/async/", {"image": image or _insp_make_image()})
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(InspInferenceAttempt.objects.get().status, "SUCCESS")
+    def test_ng_three_boxes(self, post):
+        """이물 3개 → 접수 202 → Task : SUCCESS · 시작 · 완료 시간, NG, 결과 1건 · 상세 3건 · 원본 1건 · 마트 1건"""
+        post.return_value = _insp_fake_ai(THREE_BOXES)
+        response = self._insp_inspect()
+
+        attempt = InspInferenceAttempt.objects.get()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(attempt.status, "SUCCESS")
+        self.assertIsNotNone(attempt.started_at)
+        self.assertIsNotNone(attempt.finished_at)
+        self.assertEqual(post.call_args.kwargs["headers"], {"X-Request-ID": str(attempt.id)})
         result = InspInferenceResult.objects.get()
         self.assertEqual((result.decision, result.confidence, result.box_count), ("NG", 0.91, 3))
         self.assertEqual(InspDetectionBox.objects.count(), 3)
@@ -73,35 +84,34 @@ class InspApiTests(APITestCase):
     def test_ok_empty_detections(self, post):
         """빈 검출 목록 → OK, 확신도 NULL, 상세 0건 (서버 장애와 구분)"""
         post.return_value = _insp_fake_ai([])
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        self._insp_inspect()
 
-        self.assertEqual(response.status_code, 200)
         result = InspInferenceResult.objects.get()
         self.assertEqual((result.decision, result.confidence, result.box_count), ("OK", None, 0))
 
     def test_ai_server_down(self, post):
-        """AI 서버 연결 실패 → 503, FAILED 로 기록, 결과는 없음 (가짜 OK/NG 저장 안 함)"""
+        """AI 서버 연결 실패 → 접수는 202, Task 는 FAILED + 실패 이유, 결과는 없음 (가짜 OK/NG 저장 안 함)"""
         post.side_effect = requests.ConnectionError("Connection refused")
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        response = self._insp_inspect()
 
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(InspInferenceAttempt.objects.get().status, "FAILED")
-        self.assertEqual(InspInferenceResult.objects.count(), 0)
+        attempt = InspInferenceAttempt.objects.get()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(attempt.status, "FAILED")
+        self.assertIn("Connection refused", attempt.error_message)
+        self.assertFalse(InspInferenceResult.objects.exists())
 
     def test_wrong_model_name(self, post):
-        """다른 모델이 응답 → 503, FAILED"""
+        """다른 모델이 응답 → FAILED"""
         post.return_value = _insp_fake_ai([], model_name="other-model")
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        self._insp_inspect()
 
-        self.assertEqual(response.status_code, 503)
         self.assertEqual(InspInferenceAttempt.objects.get().status, "FAILED")
 
     def test_confidence_out_of_range(self, post):
-        """확신도가 0~1 밖인 응답 → 503, FAILED (500 이 아니라 잘못된 응답으로 처리)"""
+        """확신도가 0~1 밖인 응답 → FAILED (서버 오류가 아니라 잘못된 응답으로 처리)"""
         post.return_value = _insp_fake_ai([{"label": "insect", "confidence": 1.5, "bbox": [1, 2, 3, 4]}])
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        self._insp_inspect()
 
-        self.assertEqual(response.status_code, 503)
         self.assertEqual(InspInferenceAttempt.objects.get().status, "FAILED")
 
     def test_no_device_leaves_no_file(self, post):
@@ -111,13 +121,13 @@ class InspApiTests(APITestCase):
 
         with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
             with self.assertRaises(InspDevice.DoesNotExist):
-                self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+                self._insp_inspect()
             self.assertEqual(default_storage.listdir(""), ([], []))
 
     def test_not_an_image(self, post):
         """이미지가 아닌 파일 → 400, 기록 없음, AI 서버도 부르지 않음"""
         text_file = SimpleUploadedFile("note.jpg", b"not image", content_type="image/jpeg")
-        response = self.client.post("/insp/api/inference/", {"image": text_file})
+        response = self._insp_inspect(text_file)
 
         self.assertEqual(response.status_code, 400)
         post.assert_not_called()
@@ -126,14 +136,14 @@ class InspApiTests(APITestCase):
     def test_login_required(self, post):
         """로그인 없이 추론 → 401"""
         self.client.force_authenticate(None)
-        response = self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        response = self._insp_inspect()
 
         self.assertEqual(response.status_code, 401)
 
     def test_other_user_record_hidden(self, post):
         """남의 검사 상세 · 원본 사진 → 404, 내 목록에도 안 보임"""
         post.return_value = _insp_fake_ai(THREE_BOXES)
-        self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        self._insp_inspect()
         attempt_id = InspInferenceAttempt.objects.get().id
 
         self.client.force_authenticate(User.objects.create_user(username="user02", password="1234"))
@@ -145,7 +155,7 @@ class InspApiTests(APITestCase):
     def test_image_file_missing(self, post):
         """원본 사진 : 본인 200 → 파일이 없어지면 404 (500 아님)"""
         post.return_value = _insp_fake_ai([])
-        self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+        self._insp_inspect()
         raw = DashLakehouseRaw.objects.get()
         url = f"/insp/api/attempts/{raw.attempt_id}/image/"
 
@@ -194,33 +204,6 @@ class InspApiTests(APITestCase):
         self.assertEqual(InspDetectionBox.objects.count(), 3)
         self.assertEqual(DashInspectionMart.objects.count(), 1)
 
-    def test_task_success(self, post):
-        """Worker Task : 저장된 원본으로 추론 → QUEUED → SUCCESS, 시작 · 완료 시간, 결과 · 박스 · 마트 저장"""
-        post.return_value = _insp_fake_ai(THREE_BOXES)
-        attempt = insp_create_attempt(self.user, _insp_make_image())
-
-        insp_inference_task.apply(args=[attempt.id])     # Redis 없이 이 자리에서 바로 실행
-
-        attempt.refresh_from_db()
-        self.assertEqual(attempt.status, "SUCCESS")
-        self.assertIsNotNone(attempt.started_at)
-        self.assertIsNotNone(attempt.finished_at)
-        self.assertEqual(InspDetectionBox.objects.count(), 3)
-        self.assertEqual(DashInspectionMart.objects.count(), 1)
-        self.assertEqual(post.call_args.kwargs["headers"], {"X-Request-ID": str(attempt.id)})
-
-    def test_task_ai_server_down(self, post):
-        """Worker Task : AI 서버 연결 실패 → FAILED, 결과 없음 (가짜 OK/NG 저장 안 함)"""
-        post.side_effect = requests.ConnectionError("Connection refused")
-        attempt = insp_create_attempt(self.user, _insp_make_image())
-
-        insp_inference_task.apply(args=[attempt.id])
-
-        attempt.refresh_from_db()
-        self.assertEqual(attempt.status, "FAILED")
-        self.assertIn("Connection refused", attempt.error_message)
-        self.assertFalse(InspInferenceResult.objects.exists())
-
     def test_task_runs_once(self, post):
         """같은 작업이 두 번 실행돼도 추론 · 저장은 한 번 (두 번째는 QUEUED 가 아니라서 건너뜀)"""
         post.return_value = _insp_fake_ai(THREE_BOXES)
@@ -243,7 +226,7 @@ class InspApiTests(APITestCase):
         # 목록을 주면 호출할 때마다 차례대로 돌려줌 (예외는 발생시킴) → NG · OK · 실패
         post.side_effect = [_insp_fake_ai(THREE_BOXES), _insp_fake_ai([]), requests.ConnectionError("Connection refused")]
         for _ in range(3):
-            self.client.post("/insp/api/inference/", {"image": _insp_make_image()})
+            self._insp_inspect()
 
         self.user.is_staff = True
         self.user.save()

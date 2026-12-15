@@ -19,7 +19,7 @@ admin.site.register(User, UserAdmin)
 
 # ------------------------------
 # 기록 테이블 공통 : 보기만 가능 (추가 · 수정 · 삭제 불가)
-# 추론 기록 · 원본 · 마트는 서비스 코드(insp_record_inference, dash_build_mart)가 만든 값이라
+# 추론 기록 · 원본 · 마트는 서비스 코드(insp_save_result, dash_build_mart)가 만든 값이라
 # 관리자가 손으로 고치면 원본과 통계가 서로 어긋남
 # ------------------------------
 class AccReadOnlyAdmin(admin.ModelAdmin):

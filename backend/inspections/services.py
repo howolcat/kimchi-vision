@@ -155,12 +155,3 @@ def insp_save_result(attempt, result=None, error_message=None):
                 attempt.id, attempt.status, len(result["detections"]) if result else 0, (time.perf_counter() - start) * 1000)
     return attempt
 
-
-def insp_record_inference(user, image_file, result=None, error_message=None):
-    """
-    [검사 기록 저장] 동기 API(insp_inference_api) 용 : 접수 저장 + 완료 저장을 한 번에
-
-    반환 : 저장된 추론 시도
-    """
-    attempt = insp_create_attempt(user, image_file)
-    return insp_save_result(attempt, result=result, error_message=error_message)
