@@ -82,12 +82,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ------------------------------
     // 결과 기다리기 (10회차 비동기 Polling)
-    // - 1초마다 GET /insp/api/attempts/<id>/ → SUCCESS · FAILED 가 되면 그 상세를 돌려줌
-    // - 60번 물어봐도 안 끝나면 null (1초 쉬기 + 응답 시간이라 60초보다 길고, 탭이 뒤에 있으면 브라우저가 타이머를 늦춰서 더 길어짐)
+    // - GET /insp/api/attempts/<id>/ 를 반복 → SUCCESS · FAILED 가 되면 그 상세를 돌려줌
+    // - 첫 확인은 0.3초 뒤 (보통 이때 이미 끝나 있음), 그다음부터 1초마다
+    // - 60번 물어봐도 안 끝나면 null (쉬는 시간 + 응답 시간이라 약 60초보다 길고, 탭이 뒤에 있으면 브라우저가 타이머를 늦춰서 더 길어짐)
     // ------------------------------
     async function insp_wait_result(attemptId) {
         for (let i = 0; i < 60; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 1000));   // 1초 쉬기
+            await new Promise((resolve) => setTimeout(resolve, i === 0 ? 300 : 1000));   // 처음만 0.3초, 그다음 1초 쉬기
 
             const { data } = await api.get(`/insp/api/attempts/${attemptId}/`);
             if (data.status === "SUCCESS" || data.status === "FAILED") return data;

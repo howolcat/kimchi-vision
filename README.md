@@ -161,10 +161,10 @@ cd backend
 source .venv/bin/activate
 python manage.py runserver
 
-# 터미널 ③ Celery Worker (Redis 큐의 작업을 꺼내 실행)
+# 터미널 ③ Celery Worker (Redis 큐의 작업을 꺼내 실행, 동시에 2개까지 → AI 추론은 어차피 1건씩이라 충분)
 cd backend
 source .venv/bin/activate
-celery -A config worker -l info
+celery -A config worker -l info --concurrency 2
 ```
 
 | 주소 | 확인 |

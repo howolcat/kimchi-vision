@@ -34,9 +34,10 @@ services:
       - redis
 
   # 2. Celery Worker (같은 이미지, 실행 명령만 다름)
+  #    --concurrency 2 : AI 추론은 FastAPI 가 한 번에 1건씩(predict_lock) → 나머지 작업은 Redis 큐에서 기다림
   worker:
     <<: *backend
-    command: celery -A config worker -l info
+    command: celery -A config worker -l info --concurrency 2
     depends_on:
       - postgres
       - redis
