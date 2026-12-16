@@ -13,7 +13,7 @@
 | 기능 | 내용 |
 | --- | --- |
 | 회원가입 · 로그인 | JWT (access 10분 · refresh 7일), 만료되면 자동 재발급 |
-| AI 검사 | 이미지 업로드 → FastAPI 추론 → Django 판정 → 결과 · 검출 박스 표시 |
+| AI 검사 | 이미지 업로드 → 접수(202) → Celery Worker 가 FastAPI 추론 · Django 판정 · 저장 → 화면이 상태를 조회해 결과 · 검출 박스 표시 (비동기) |
 | 검사 기록 | 성공 · 실패 모두 저장 (추론 시도 · 결과 · 박스 · 원본 · 마트) |
 | 내 검사 이력 | 본인 기록만 목록 · 상세 · 원본 사진 + 박스 |
 | 관리자 통계 | 검사 수 · 불량 판정률 · 작업 실패율 · 평균 추론 시간, 일별 · 이물 종류별 (관리자만) |
@@ -25,18 +25,23 @@
 
 ```mermaid
 flowchart LR
-    A["사용자 화면<br/>HTML · JS"] <-->|"업무 API · JWT"| B["Django · DRF :8000<br/>인증 · OK/NG 판정 · ORM"]
-    B <-->|"이미지 · 추론 JSON"| C["FastAPI :8001<br/>모델 로딩 · AI 추론"]
+    A["사용자 화면<br/>HTML · JS"] <-->|"업무 API · JWT<br/>접수 202 · 상태 조회"| B["Django · DRF :8000<br/>인증 · 접수 · 조회"]
+    B -->|"작업 번호"| R[("Redis :6379<br/>작업 큐")]
+    R --> W["Celery Worker<br/>추론 요청 · OK/NG 판정 · 저장"]
+    W <-->|"이미지 · 추론 JSON"| C["FastAPI :8001<br/>모델 로딩 · AI 추론"]
     B <-->|"저장 · 조회"| D[(PostgreSQL 18)]
+    W -->|"결과 저장"| D
     E["학습 완료 모델<br/>final_best.pt"] --> C
 ```
 
 | 서버 | 하는 일 | 하지 않는 일 |
 | --- | --- | --- |
-| Django (`backend/`) | 화면, 회원 · JWT, 권한, 검사 요청, **OK/NG 판정**, DB 저장 · 조회 | 모델 추론 |
+| Django (`backend/`) | 화면, 회원 · JWT, 권한, 검사 접수 · 조회, DB 저장 · 조회 | 모델 추론, 추론 기다리기 |
+| Celery Worker (`backend/` 같은 코드) | 큐의 작업을 꺼내 FastAPI 호출 · **OK/NG 판정**(`ai_gateway`) · 저장 (동시 2개) | 화면 응답 |
+| Redis | AI 검사 작업 번호를 줄 세움 | 데이터 저장 |
 | FastAPI (`ai-server/`) | 이미지 검증, 모델 추론, 검출 결과(클래스 · 확신도 · 박스) 반환 | 인증, 판정, DB, 화면 |
 
-브라우저는 FastAPI를 직접 부르지 않습니다. Django가 같은 PC 안에서 `127.0.0.1:8001` 로 호출합니다.
+브라우저는 FastAPI를 직접 부르지 않습니다. Worker 가 같은 PC 안에서 `127.0.0.1:8001` 로 호출합니다.
 
 ---
 
@@ -47,10 +52,10 @@ kimchi-vision/
 ├── AI/                     교과 7 · 8 라벨링 · 학습 코드와 결과 (detection-model, labeling-qa-tool)
 ├── backend/                Django + DRF
 │   ├── accounts/           회원 · JWT · 관리자 화면 등록(admin.py)
-│   ├── inspections/        검사 화면 · 추론 API · 검사 기록
+│   ├── inspections/        검사 화면 · 추론 접수 API · Worker 작업(tasks.py) · 검사 기록
 │   ├── ai_gateway/         FastAPI 호출 · 응답 검증 · OK/NG 판정
 │   ├── dashboard/          레이크하우스 원본 · 검사 마트 · 관리자 통계
-│   ├── config/             settings · urls
+│   ├── config/             settings · urls · celery
 │   ├── templates/  static/
 │   ├── pyproject.toml  uv.lock  requirements.txt
 │   └── (.env, media/, .venv/ — Git 제외)
@@ -73,6 +78,7 @@ kimchi-vision/
 | 패키지 관리 | [uv](https://docs.astral.sh/uv/) (`uv.lock`). pip 를 쓸 때는 각 폴더의 `requirements.txt` |
 | 주요 라이브러리 | Django 6.1 · DRF 3.18 · Simple JWT 5.5 / FastAPI 0.165 · Ultralytics 8.4 · PyTorch 2.15 (CPU) |
 | DB | **PostgreSQL 18** (WSL Ubuntu 26.04 기본 패키지) · 드라이버 psycopg 3.3. Django 6.1 은 PostgreSQL 15 이상이 필요 |
+| 작업 큐 | Redis 8.0 · Celery 5.7 (10회차 비동기) |
 
 두 서버의 가상환경은 따로 만듭니다.
 
@@ -174,13 +180,13 @@ celery -A config worker -l info --concurrency 2
 | `http://127.0.0.1:8000/` | 로그인 화면 → 검사 화면 |
 | `http://127.0.0.1:8000/admin/` | 관리자 화면 |
 
-AI 서버를 켜지 않고 추론하면 503과 함께 **실패로 기록**됩니다.
+AI 서버를 켜지 않고 추론하면 작업이 **실패(FAILED)로 기록**되고 화면에 실패 안내가 나옵니다. Redis 가 꺼져 있으면 접수 단계에서 503 입니다. Worker 가 꺼져 있으면 `QUEUED` 로 기다리다가 Worker 를 켜면 처리됩니다.
 
 ### 4. 자동 테스트
 
 ```bash
 cd backend
-python manage.py test        # 14개 · AI 서버 없이 실행 (가짜 AI 응답 · 임시 폴더 사용)
+python manage.py test        # 18개 · AI 서버 · Redis · Worker 없이 실행 (가짜 AI 응답 · Task 바로 실행 · 임시 폴더)
 ```
 
 PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지웁니다. 계정에 `CREATEDB` 권한이 없으면 실패합니다.
@@ -213,7 +219,7 @@ PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지�
 | [04 API명세서](docs/04_API명세서.md) | 업무 API, JWT 흐름, FastAPI 내부 API |
 | [05 화면설계서](docs/05_화면설계서.md) | 화면 요소 · 동작 · 상태별 처리 |
 | [06 실행검증및연결도](docs/06_실행검증및연결도/) | 기능 검증, 회차별 변경 검증, 기능구현 파이프라인, 데이터 검증 (06-1 ~ 06-4) |
-| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 · 리팩토링 · PostgreSQL 규약 |
+| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 · 리팩토링 · PostgreSQL · 비동기 · 로그 규약 |
 
 ---
 

@@ -1,3 +1,7 @@
 날짜,작성자,구분,항목,세부내용,상태,관련
 2026-12-14,박건,Feat,10회차 0단계,AI 검사 동기 흐름 로그 추가 (views · ai_gateway · services · FastAPI · JS · LOGGING),완료,feat/10-async-inference
 2026-12-14,박건,Docs,PostgreSQL 백업 · 복구,README 5장 pg_dump · pg_restore · 07 10-2 ① 백업 절차 수정,완료,docs/README v2.17
+2026-12-14,박건,Feat,10회차 STEP 01 ~ 02,Redis · Celery 환경 구성 (celery.py · CELERY_BROKER_URL · 패키지) · 테스트 Task · Worker 로그 중복 제거,완료,feat/10-async-inference
+2026-12-14,박건,Feat,10회차 STEP 03 ~ 04,비동기 접수 API(202) · 상태 QUEUED · RUNNING · started_at · finished_at (migration 0005) · Worker Task 에 추론 · 저장 연결 · 중복 실행 방지,완료,feat/10-async-inference
+2026-12-14,박건,Feat,10회차 STEP 05 ~ 06,화면 상태 조회(Polling) · AI 추론 버튼을 비동기 접수로 연결,완료,feat/10-async-inference
+2026-12-14,박건,Test,10회차 5-1 · 5-2 검증,정상 · Worker 꺼짐 · Redis 꺼짐 · FastAPI 꺼짐 · 연속 5건 · 중복 실행 · 권한 검증 / 동기 vs 비동기 측정 (첫 응답 187 → 26 ms),완료,06-2 3장

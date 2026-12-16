@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.16 |
-| 작성일 | 2026-12-11 |
+| 버전 | v2.18 |
+| 작성일 | 2026-12-16 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
 
@@ -27,14 +27,15 @@
 
 | 코드 | 의미 | 예 |
 | --- | --- | --- |
-| 200 | 성공 | 조회 · 추론 성공 |
+| 200 | 성공 | 조회 성공 |
+| 202 | 접수됨 (처리는 나중에) | AI 추론 접수 |
 | 201 | 생성됨 | 회원가입 |
 | 400 | 입력값이 잘못됨 | 아이디 중복, 이미지가 아닌 파일, 10MB 초과 |
 | 401 | **누구인지 모름** (토큰 없음 · 만료 · 위조, 비밀번호 틀림) | 로그인이 필요함 |
 | 403 | **누구인지는 알지만 권한 없음** | 일반 회원이 관리자 통계 요청 |
 | 404 | 없음 (남의 기록도 "없음"으로 응답) | 다른 회원의 검사 번호 |
 | 415 | 지원하지 않는 형식 | 추론 API에 JSON 으로 요청 |
-| 503 | AI 서버 문제 | FastAPI 꺼짐 · 시간 초과 · 오류 응답 · 잘못된 응답 |
+| 503 | 작업 큐 문제 | AI 추론 접수 때 Redis 꺼짐 |
 
 ---
 
@@ -52,9 +53,9 @@
 | [API-4-02](#api-4-02) | SCR-001 | [F-3-02](01_기능정의서.md#f-3-02) | POST | `/acc/api/token/` | 누구나 | 로그인 = JWT 발급 (access · refresh) |
 | [API-4-03](#api-4-03) | SCR-001 · 003 · 004 (`api.js` 자동) | [F-3-02](01_기능정의서.md#f-3-02) | POST | `/acc/api/token/refresh/` | 누구나 (refresh 필요) | access 재발급 |
 | [API-4-04](#api-4-04) | SCR-001 · 003 · 004 | [F-3-03](01_기능정의서.md#f-3-03) | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
-| [API-4-05](#api-4-05) | SCR-003 | [F-3-05](01_기능정의서.md#f-3-05) · [F-3-06](01_기능정의서.md#f-3-06) · [F-3-07](01_기능정의서.md#f-3-07) · [F-3-08](01_기능정의서.md#f-3-08) | POST | `/insp/api/inference/` | 로그인 | AI 추론 + 검사 기록 저장 |
+| [API-4-05](#api-4-05) | SCR-003 | [F-3-05](01_기능정의서.md#f-3-05) · [F-3-06](01_기능정의서.md#f-3-06) · [F-3-07](01_기능정의서.md#f-3-07) · [F-3-08](01_기능정의서.md#f-3-08) | POST | `/insp/api/inference/async/` | 로그인 | AI 추론 접수 (202, 처리는 Worker) |
 | [API-4-06](#api-4-06) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
-| [API-4-07](#api-4-07) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 (결과 + 박스) |
+| [API-4-07](#api-4-07) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 · 상태 (결과 + 박스) |
 | [API-4-08](#api-4-08) | SCR-003 | [F-3-10](01_기능정의서.md#f-3-10) | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
 | [API-4-09](#api-4-09) | SCR-004 | [F-3-13](01_기능정의서.md#f-3-13) · [F-3-14](01_기능정의서.md#f-3-14) · [F-3-15](01_기능정의서.md#f-3-15) | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
 | [API-6-01](#api-6-01) | - (Django 내부) | [F-3-05](01_기능정의서.md#f-3-05) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
@@ -142,7 +143,7 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 | 토큰 없음 | `{"detail": "자격 인증 데이터가 제공되지 않았습니다."}` |
 | 만료 · 위조 | `{"detail": "Given token not valid for any token type", "code": "token_not_valid", ...}` |
 
-### <a id="api-4-05"></a>API-4-05 AI 추론 `POST /insp/api/inference/`
+### <a id="api-4-05"></a>API-4-05 AI 추론 접수 `POST /insp/api/inference/async/`
 
 요청: `multipart/form-data`
 
@@ -150,52 +151,34 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 | --- | --- |
 | image | 필수. 실제로 열리는 이미지 파일(Pillow 검사), 10MB 이하 |
 
-처리 순서
+처리 순서 (10회차 비동기, 06-3 1장)
 1. 이미지 검사 (아니면 400)
-2. `ai_gateway.aig_analyze_image()` → FastAPI `POST /predict` 에 **원본 파일 그대로** 전송 (API-6-02)
-3. 응답 검증 · 변환 → **Django 가 OK/NG 판정** (6장)
-4. `insp_record_inference()` → 추론 시도 · 원본 · 결과 · 박스 · 마트 저장 (실패도 저장)
+2. `insp_create_attempt()` → 원본 · 추론 시도(`QUEUED`) 저장 · 커밋
+3. Redis 큐에 **작업 번호만** 등록 (`insp_inference_task.delay(attempt_id)`) → **202 바로 응답** (추론을 기다리지 않음)
+4. Worker `insp_inference_task()` → `RUNNING` → `aig_analyze_image()` 로 FastAPI 호출 (API-6-02) → **Django 판정** (7장) → `insp_save_result()` 로 `SUCCESS` · 결과 · 박스 · 마트, 실패면 `FAILED` + 이유
+5. 화면은 API-4-07 로 상태를 조회하다가 `SUCCESS` · `FAILED` 가 되면 결과 표시
 
-응답 200
+응답 202 (`attempt_id` = 작업 ID, 로그의 `job_id`)
 ```json
-{
-  "attempt_id": 20,
-  "file_name": "250410_181519426889.jpg",
-  "is_defect": true,
-  "detections": [
-    { "label": "branch", "confidence": 0.9376, "bbox": [3503.8, 1080.8, 3690.6, 1362.9] },
-    { "label": "plastic_stone_metal", "confidence": 0.9298, "bbox": [2089.3, 1746.2, 2232.3, 1917.4] }
-  ],
-  "confidence": 0.9376,
-  "model_name": "kimchi-yolo11-exp001",
-  "inference_ms": 1233.48,
-  "width": 4848,
-  "height": 2704
-}
+{ "attempt_id": 31, "status": "QUEUED" }
 ```
-
-| 필드 | 의미 |
-| --- | --- |
-| attempt_id | 저장된 추론 시도 번호 |
-| is_defect | Django 판정. `true` = NG(불량), `false` = OK(정상) |
-| detections | 검출 목록. 없으면 `[]` |
-| confidence | 이물 중 최고 확신도. 이물이 없으면 `0.0` (DB에는 NULL, 화면은 `-`) |
-| width · height | 원본 이미지 크기 (FastAPI가 열어 본 값) |
 
 응답 400
 ```json
 { "image": ["유효한 이미지 파일을 업로드하세요. ..."] }
 ```
 
-응답 503 (FastAPI 꺼짐 · 시간 초과 · 오류 응답 · 잘못된 응답) — 추론 시도는 `FAILED` 와 실패 이유로 저장
+응답 503 (작업 큐 Redis 꺼짐) — 추론 시도는 `FAILED` `작업 큐 등록 실패: ...` 로 저장
 ```json
-{ "detail": "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요." }
+{ "detail": "검사 요청을 접수하지 못했습니다. 잠시 후 다시 시도해주세요." }
 ```
+
+- AI 서버 장애(꺼짐 · 시간 초과 · 오류 · 잘못된 응답)는 접수 뒤 Worker 에서 생기므로, 503 이 아니라 API-4-07 의 `"status": "FAILED"` 로 알려 줍니다.
 
 ### <a id="api-4-06"></a>API-4-06 내 검사 목록 `GET /insp/api/attempts/`
 
 - 로그인한 회원 **본인의 기록만**, 최신순 50건
-- 실패한 시도는 `decision` · `box_count` 가 `null`
+- 실패 · 처리 중인 시도는 `decision` · `box_count` 가 `null`
 
 응답 200
 ```json
@@ -229,7 +212,8 @@ Simple JWT 의 `TokenObtainPairView` 를 그대로 연결했습니다.
 }
 ```
 
-- 실패한 검사는 `"result": null`
+- `status`: `QUEUED`(접수) · `RUNNING`(처리 중) · `SUCCESS` · `FAILED`. 화면은 이 API 를 반복 조회해 결과를 기다림 (API-4-05)
+- 끝나지 않았거나 실패한 검사는 `"result": null`
 - **다른 회원의 번호면 404** — 403을 주면 "그 번호의 기록이 있다"는 사실이 알려지므로, 처음부터 본인 기록 안에서만 찾습니다.
 
 ### <a id="api-4-08"></a>API-4-08 검사 원본 사진 `GET /insp/api/attempts/<id>/image/`
@@ -307,7 +291,7 @@ sequenceDiagram
 
 | 구분 | 업무 API (DRF) | 내부 API (FastAPI) |
 | --- | --- | --- |
-| 호출 주체 | 브라우저 JavaScript | Django `ai_gateway` |
+| 호출 주체 | 브라우저 JavaScript | Celery Worker 가 실행하는 `ai_gateway` |
 | 역할 | 인증 · 권한, 검사 요청, **OK/NG 판정**, 저장, 화면 응답 | 이미지 검증, 모델 추론, 검출 결과 반환 **(판정 안 함)** |
 | 주소 | `:8000` | `:8001` (`127.0.0.1` 에만 열림, 브라우저가 직접 부르지 않음) |
 | 인증 | JWT | 없음 (로컬 내부 호출로 제한) |
@@ -381,11 +365,11 @@ sequenceDiagram
 | 단계 | 내용 |
 | --- | --- |
 | ① 전송 | 업로드 파일을 다시 압축하지 않고 그대로 전송 (교과 8 추론과 같은 입력, 10MB 경계 유지) |
-| ② 시간 제한 | `settings.AI_SERVER_TIMEOUT = 30` 초. 화면의 추론 요청은 이보다 긴 35초까지 기다림 (`inference.js`) |
+| ② 시간 제한 | `settings.AI_SERVER_TIMEOUT = 30` 초 (Worker 가 기다림). 화면은 접수 응답만 받고 결과는 상태 조회로 |
 | ③ 응답 검증 | `detections` 의 `label` · `confidence` · `bbox`(숫자 4개), `model_name`, `inference_ms`, `width`, `height` 가 모두 있어야 함. `model_name` 은 `settings.AI_MODEL_KEY` 와 같아야 함, `confidence` 는 0 ~ 1 |
 | ④ 판정 | 01 기능정의서 4장 판정 규칙 (`settings.NOT_DEFECT_CLASSES` 기준) |
 
-실패 구분 — 모두 `AigServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 503
+실패 구분 — 모두 `AigServerError` → 추론 시도 `FAILED` + `error_message` 저장 → 화면은 상태 조회에서 `FAILED` 를 받음
 
 | 실패 | `error_message` 예 |
 | --- | --- |

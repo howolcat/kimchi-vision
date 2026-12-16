@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <tr data-id="${a.id}">
                     <td>${new Date(a.requested_at).toLocaleString("ko-KR")}</td>
                     <td>${com_escape_html(a.file_name)}</td>
-                    <td>${a.status === "SUCCESS" ? "성공" : "실패"}</td>
+                    <td>${{ QUEUED: "대기", RUNNING: "처리 중", SUCCESS: "성공", FAILED: "실패" }[a.status]}</td>
                     <td>${a.decision ?? "-"}</td>
                     <td>${a.box_count ?? "-"}</td>
                 </tr>`)
@@ -59,13 +59,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ------------------------------
     // 상세 표시
-    // - 실패한 검사는 result 가 null
+    // - 실패 · 처리 중인 검사는 result 가 null
     // ------------------------------
     function insp_render_history_detail(attempt) {
         const result = attempt.result;
 
         if (!result) {
-            historyDetail.innerHTML = `<p class="error-text">${com_escape_html(attempt.file_name)} : 추론에 실패한 검사입니다.</p>`;
+            historyDetail.innerHTML = `<p class="error-text">${com_escape_html(attempt.file_name)} : ${attempt.status === "FAILED" ? "추론에 실패한 검사입니다." : "아직 처리 중인 검사입니다."}</p>`;
             return;
         }
 

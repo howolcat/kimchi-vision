@@ -1,6 +1,6 @@
 """
 [AI 검사 · 통계 테스트] 8회차 회귀 검증용 (python manage.py test)
-- API-4-10 비동기 접수 · Worker Task (10회차) · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계
+- API-4-05 비동기 접수 · Worker Task (10회차) · API-4-07 상세 · API-4-08 원본 사진 · API-4-09 관리자 통계
 - AI 서버 대신 requests.post 를 가짜 응답으로 바꿔서 실행 (AI 서버 없이 실행 가능)
 - Worker Task 는 Redis 에 넣지 않고 apply() 로 그 자리에서 바로 실행 (Redis · Worker 없이 실행 가능)
 - 원본 사진은 임시 폴더에 저장 (실제 media/ 를 건드리지 않음)
@@ -59,7 +59,7 @@ class InspApiTests(APITestCase):
         self.client.force_authenticate(self.user)
 
     def _insp_inspect(self, image=None):
-        """비동기 접수(API-4-10) → 큐 대신 Worker Task 를 그 자리에서 바로 실행"""
+        """비동기 접수(API-4-05) → 큐 대신 Worker Task 를 그 자리에서 바로 실행"""
         with mock.patch("inspections.views.insp_inference_task.delay",
                         side_effect=lambda attempt_id: insp_inference_task.apply(args=[attempt_id])):
             return self.client.post("/insp/api/inference/async/", {"image": image or _insp_make_image()})

@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.14 |
-| 작성일 | 2026-12-10 |
+| 버전 | v2.18 |
+| 작성일 | 2026-12-16 |
 | 원본 | [Lucidchart ERD](https://lucid.app/lucidchart/d7021a7f-08ac-4d83-834f-14f465c291a7/edit) |
 | 구현 | `backend/accounts/models.py` (User), `backend/inspections/models.py` (검사 5개), `backend/dashboard/models.py` (원본 · 마트) |
 
@@ -13,7 +13,7 @@
 
 ![ERD v1.0](images/erd_v1.0.png)
 
-> 그림은 v1.0 입니다. v2.5 에서 지운 컬럼(AI 모델 `imgsz` · `conf`, 검사 마트 `device_type` · `conf_threshold` · `top_label`)이 아직 그려져 있습니다. 현재 컬럼은 4장 텍스트 ERD 와 03-1 테이블명세가 기준입니다.
+> 그림은 v1.0 입니다. v2.5 에서 지운 컬럼(AI 모델 `imgsz` · `conf`, 검사 마트 `device_type` · `conf_threshold` · `top_label`)이 아직 그려져 있고, v2.18 에서 추가한 추론 시도 `started_at` · `finished_at` 은 없습니다. 현재 컬럼은 4장 텍스트 ERD 와 03-1 테이블명세가 기준입니다.
 
 | 색 | 구분 | 테이블 |
 | --- | --- | --- |
@@ -107,9 +107,11 @@ erDiagram
         bigint device_id FK
         bigint ai_model_id FK
         varchar file_name
-        varchar status "SUCCESS / FAILED"
+        varchar status "QUEUED / RUNNING / SUCCESS / FAILED"
         text error_message "NULL"
         datetime requested_at
+        datetime started_at "NULL"
+        datetime finished_at "NULL"
     }
     INFERENCE_RESULT {
         bigint id PK
