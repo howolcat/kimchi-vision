@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.19 |
+| 버전 | v2.20 |
 | 작성일 | 2026-12-16 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
@@ -55,11 +55,11 @@
 | [API-4-04](#api-4-04) | SCR-001 · 003 · 004 | [F-3-03](01_기능정의서.md#f-3-03) | GET | `/acc/api/me/` | 로그인 | 내 정보 (토큰 확인, 관리자 여부) |
 | [API-4-05](#api-4-05) | SCR-003 | [F-3-05](01_기능정의서.md#f-3-05) · [F-3-06](01_기능정의서.md#f-3-06) · [F-3-07](01_기능정의서.md#f-3-07) · [F-3-08](01_기능정의서.md#f-3-08) | POST | `/insp/api/inference/async/` | 로그인 | AI 추론 접수 (202, 처리는 Worker) |
 | [API-4-06](#api-4-06) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/` | 로그인 | 내 검사 목록 (최신 50건) |
-| [API-4-07](#api-4-07) | SCR-003 | [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 · 상태 (결과 + 박스) |
+| [API-4-07](#api-4-07) | SCR-003 | [F-3-05](01_기능정의서.md#f-3-05) · [F-3-09](01_기능정의서.md#f-3-09) | GET | `/insp/api/attempts/<id>/` | 로그인 · 본인 | 검사 상세 · 상태 (결과 + 박스) |
 | [API-4-08](#api-4-08) | SCR-003 | [F-3-10](01_기능정의서.md#f-3-10) | GET | `/insp/api/attempts/<id>/image/` | 로그인 · 본인 | 검사 원본 사진 |
 | [API-4-09](#api-4-09) | SCR-004 | [F-3-13](01_기능정의서.md#f-3-13) · [F-3-14](01_기능정의서.md#f-3-14) · [F-3-15](01_기능정의서.md#f-3-15) | GET | `/dash/api/stats/` | 관리자 | 통계 (요약 · 일별 · 이물 종류별) |
-| [API-6-01](#api-6-01) | - (Django 내부) | [F-3-05](01_기능정의서.md#f-3-05) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
-| [API-6-02](#api-6-02) | - (Django 내부) | [F-3-05](01_기능정의서.md#f-3-05) | POST | FastAPI `/predict` | 내부 (Django만 호출) | 이물 검출 |
+| [API-6-01](#api-6-01) | - (직접 확인용) | [F-3-05](01_기능정의서.md#f-3-05) | GET | FastAPI `/health` | 내부 | AI 서버 · 모델 준비 상태 |
+| [API-6-02](#api-6-02) | - (Worker 내부) | [F-3-05](01_기능정의서.md#f-3-05) | POST | FastAPI `/predict` | 내부 (Worker 만 호출) | 이물 검출 |
 
 로그아웃은 API가 없습니다. 브라우저에 저장한 토큰 2개를 지우고 로그인 화면으로 이동합니다. (5장)
 

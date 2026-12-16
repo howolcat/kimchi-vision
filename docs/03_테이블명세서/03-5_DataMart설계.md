@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.14 |
-| 작성일 | 2026-12-10 |
+| 버전 | v2.20 |
+| 작성일 | 2026-12-16 |
 | 구현 | 테이블 `dash_inspection_mart` · 함수 `dashboard/services.py` 의 `dash_build_mart()` |
 
 ---
@@ -25,10 +25,10 @@
 | --- | --- |
 | 목적 | 관리자 통계 (검사 수, 불량률, 실패율, 추론 시간, 일별, 이물 종류). 장치 · 모델 · 회원 값도 있어 필요하면 바로 집계 가능 (지금 화면에서는 제외) |
 | 원본 데이터 | Inference Attempt, User, Device, AI Model, Inference Result, Detection Box |
-| 저장 단위 (Grain) | **검사 요청 1회당 1줄 (실패 포함)** |
+| 저장 단위 (Grain) | **검사 요청 1회당 1줄 (실패 포함, 작업이 끝날 때 만듦)** |
 | 분석 기준 (Dimension) | 날짜(`requested_at`), 장치(`device_code`), 모델(`model_key`), 회원(`username`), 상태(`status`), 판정(`decision`) |
 | 측정값 (Measure) | `box_count`, `max_confidence`, `inference_ms`, `label_counts` |
-| 생성 방식 | 검사를 저장할 때 바로 `dash_build_mart(attempt)` 호출 (실시간) |
+| 생성 방식 | Worker 가 결과를 저장할 때(`insp_save_result()`) 바로 `dash_build_mart(attempt)` 호출. 처리 중(`QUEUED` · `RUNNING`)인 요청은 아직 없음 |
 | 재생성 | 같은 시도로 다시 부르면 덮어씀 (`update_or_create`) |
 | 저장 위치 | 운영 DB(PostgreSQL 18) 안의 테이블 |
 | 활용 | 관리자 통계 API(`/dash/api/stats/`) → 관리자 통계 화면 표 (05 화면설계서 SCR-004) |
