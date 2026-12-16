@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | v2.18 |
+| 버전 | v2.19 |
 | 작성일 | 2026-12-16 |
 | 범위 | 브라우저 → Django(DRF) 업무 API, Django → FastAPI 내부 추론 API |
 | 구현 | `backend/accounts`, `backend/inspections`, `backend/dashboard`, `backend/ai_gateway`, `ai-server/app` |
@@ -16,7 +16,7 @@
 
 | 항목 | 기준 |
 | --- | --- |
-| 주소 | Django `http://127.0.0.1:8000` · FastAPI `http://127.0.0.1:8001` (같은 PC 안에서만) |
+| 주소 | Django `http://127.0.0.1:8000` · FastAPI `http://127.0.0.1:8001` (같은 PC 안에서만). Docker 에서는 Django 는 같은 주소, FastAPI 는 밖에 열지 않고 Worker 가 `http://fastapi:8001` 로 부름 (`AI_SERVER_URL`) |
 | 형식 | 요청 · 응답 모두 JSON. 이미지 업로드만 `multipart/form-data` |
 | 인증 | JWT. 요청 헤더에 `Authorization: Bearer <access 토큰>` (`static/js/api.js` 의 요청 인터셉터가 자동으로 붙임) |
 | 토큰 유효기간 | access 10분, refresh 7일 (`settings.SIMPLE_JWT`) |
@@ -293,14 +293,14 @@ sequenceDiagram
 | --- | --- | --- |
 | 호출 주체 | 브라우저 JavaScript | Celery Worker 가 실행하는 `ai_gateway` |
 | 역할 | 인증 · 권한, 검사 요청, **OK/NG 판정**, 저장, 화면 응답 | 이미지 검증, 모델 추론, 검출 결과 반환 **(판정 안 함)** |
-| 주소 | `:8000` | `:8001` (`127.0.0.1` 에만 열림, 브라우저가 직접 부르지 않음) |
+| 주소 | `:8000` | `:8001` (`127.0.0.1` 에만 열림 · Docker 는 `fastapi:8001`, 브라우저가 직접 부르지 않음) |
 | 인증 | JWT | 없음 (로컬 내부 호출로 제한) |
 
 ### 6-2. 모델 기준 (교과 8 확정값, 임의 변경 금지)
 
 | 항목 | 값 | 출처 |
 | --- | --- | --- |
-| 모델 파일 | `ai-server/models/final_best.pt` (Git 제외) | `AI/detection-model/models/final/final_best.pt` 를 복사 |
+| 모델 파일 | `ai-server/models/final_best.pt` (Git 제외, Docker 는 이 폴더를 `/app/models` 에 읽기 전용 연결) | `AI/detection-model/models/final/final_best.pt` 를 복사 |
 | 모델 이름 | `kimchi-yolo11-exp001` | `ai-server/app/config.py` `MODEL_NAME` = 관리자 AI 모델 `model_key` |
 | 이미지 크기 | `imgsz = 1280` | `AI/detection-model/reports/final_model_selection.md` |
 | 확신도 기준 | `conf = 0.25` | 〃 |

@@ -41,7 +41,7 @@ flowchart LR
 | Redis | AI 검사 작업 번호를 줄 세움 | 데이터 저장 |
 | FastAPI (`ai-server/`) | 이미지 검증, 모델 추론, 검출 결과(클래스 · 확신도 · 박스) 반환 | 인증, 판정, DB, 화면 |
 
-브라우저는 FastAPI를 직접 부르지 않습니다. Worker 가 같은 PC 안에서 `127.0.0.1:8001` 로 호출합니다.
+브라우저는 FastAPI를 직접 부르지 않습니다. Worker 가 같은 PC 안에서 `127.0.0.1:8001` 로 호출합니다. Docker 로 실행하면 같은 구성이 컨테이너 5개로 돕니다 (06-3 5장).
 
 ---
 
@@ -58,11 +58,14 @@ kimchi-vision/
 │   ├── config/             settings · urls · celery
 │   ├── templates/  static/
 │   ├── pyproject.toml  uv.lock  requirements.txt
+│   ├── Dockerfile  .dockerignore
 │   └── (.env, media/, .venv/ — Git 제외)
 ├── ai-server/              FastAPI 추론 서버
 │   ├── app/                main.py (health · predict) · model.py · config.py
 │   ├── models/             final_best.pt (Git 제외, 아래 "모델 준비")
-│   └── pyproject.toml  uv.lock  requirements.txt
+│   ├── pyproject.toml  uv.lock  requirements.txt
+│   └── Dockerfile  .dockerignore
+├── compose.yaml            Docker 실행 (컨테이너 5개, 11회차)
 ├── docs/                   설계 · 검증 문서 (아래 "문서")
 └── README.md
 ```
@@ -79,6 +82,7 @@ kimchi-vision/
 | 주요 라이브러리 | Django 6.1 · DRF 3.18 · Simple JWT 5.5 / FastAPI 0.165 · Ultralytics 8.4 · PyTorch 2.15 (CPU) |
 | DB | **PostgreSQL 18** (WSL Ubuntu 26.04 기본 패키지) · 드라이버 psycopg 3.3. Django 6.1 은 PostgreSQL 15 이상이 필요 |
 | 작업 큐 | Redis 8.0 · Celery 5.7 (10회차 비동기) |
+| Docker (선택) | Docker Desktop 4.97 (Engine 29.9) · Compose v5.6, WSL 연동 (11회차) |
 
 두 서버의 가상환경은 따로 만듭니다.
 
@@ -205,6 +209,45 @@ PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지�
 
 - 백업으로 되돌릴 때: `dropdb` → `createdb` (위와 같음) → `pg_restore -h 127.0.0.1 -U kimchi_user -d kimchi_vision ~/backup/kimchi-날짜-버전/kimchi_vision.dump`. 백업 안에 테이블 · migration 기록이 들어 있어서 `migrate` 는 하지 않습니다.
 
+
+### 6. Docker 로 실행 (11회차)
+
+PC 실행(3번)과 같은 기능을 컨테이너 5개로 실행합니다. 둘을 동시에 켜지 않습니다 (8000 포트). 규칙은 07 13장, 검증은 06-2 4장.
+
+```bash
+# ① backend/.env 맨 아래에 Docker PostgreSQL 관리자 비밀번호 1줄 (편집기로 직접, 캡처 금지)
+#    POSTGRES_PASSWORD=...
+docker compose config --quiet             # 출력 없으면 통과
+docker compose build                      # kimchi-backend:1.0 · kimchi-ai:1.0
+
+# ② DB · 큐만 먼저 켜고 앱 계정 · DB 만들기 (1번과 같은 SQL, 비밀번호는 .env 의 DB_PASSWORD)
+docker compose up -d postgres redis
+docker compose exec postgres psql -U postgres
+#   CREATE ROLE kimchi_user LOGIN CREATEDB;
+#   \password kimchi_user
+#   CREATE DATABASE kimchi_vision OWNER kimchi_user;
+#   \q
+
+# ③-A 새로 시작
+docker compose run --rm django python manage.py migrate
+docker compose run --rm django python manage.py createsuperuser
+# ③-B PC DB 를 이어 쓰기 (5번의 백업 파일을 Docker DB(5433)에 복원)
+pg_restore -h 127.0.0.1 -p 5433 -U kimchi_user -d kimchi_vision ~/backup/kimchi-날짜-버전/kimchi_vision.dump
+
+# ④ 전체 실행 · 확인
+docker compose up -d
+docker compose ps                         # 5개 Up
+docker compose exec django python manage.py migrate --check   # 출력 없으면 정상
+docker compose logs -f django worker fastapi | grep "event="  # job_id 로 흐름 보기
+```
+
+| 할 일 | 명령 |
+| --- | --- |
+| 멈춤 · 다시 켜기 (데이터 그대로) | `docker compose stop` · `docker compose start` |
+| 코드를 바꾼 뒤 | `docker compose up -d --build django worker` (JS · Python), `fastapi` (AI 서버) |
+| DBeaver | `127.0.0.1:5433` · `kimchi_vision` · `kimchi_user` |
+| 쓰지 않음 | `docker compose down -v` (DB 볼륨까지 지워짐) |
+
 ---
 
 ## 문서
@@ -219,13 +262,13 @@ PostgreSQL 에 테스트용 DB `test_kimchi_vision` 을 잠깐 만들었다 지�
 | [04 API명세서](docs/04_API명세서.md) | 업무 API, JWT 흐름, FastAPI 내부 API |
 | [05 화면설계서](docs/05_화면설계서.md) | 화면 요소 · 동작 · 상태별 처리 |
 | [06 실행검증및연결도](docs/06_실행검증및연결도/) | 기능 검증, 회차별 변경 검증, 기능구현 파이프라인, 데이터 검증 (06-1 ~ 06-4) |
-| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 · 리팩토링 · PostgreSQL · 비동기 · 로그 규약 |
+| [07 공통개발규약](docs/07_공통개발규약.md) | 코드 · 네이밍 · 버전 · AI 서빙 · 리팩토링 · PostgreSQL · 비동기 · 로그 · Docker 규약 |
 
 ---
 
 ## 데이터 · 보안 주의
 
-- `*.pt`, `*.jpg`, `db.sqlite3`, `media/`, `.venv/`, `.env` 는 `.gitignore` 로 제외합니다.
+- `*.pt`, `*.jpg`, `db.sqlite3`, `media/`, `.venv/`, `.env` 는 `.gitignore` 로 제외합니다. Docker 이미지에도 `.dockerignore` 로 넣지 않습니다 (모델 · 사진은 볼륨으로 연결).
 - DB 비밀번호는 `backend/.env` 의 `DB_PASSWORD` 로만 둡니다 (변수 이름은 `.env.example`). 생성형 AI · 캡처에 비밀번호를 넣지 않습니다.
 - `SECRET_KEY` 는 코드에 두지 않고 `backend/.env` 의 `DJANGO_SECRET_KEY` 로 읽습니다. (JWT 서명 키라 공개되면 토큰을 위조할 수 있음)
 - 원본 김치 사진은 `/media/` 로 공개하지 않고, 로그인한 본인만 `/insp/api/attempts/<id>/image/` 로 볼 수 있습니다.

@@ -1,3 +1,4 @@
 날짜,작성자,구분,항목,세부내용,상태,관련
 2026-12-15,박건,Refactor,10회차 5-3 리뷰 ①,동기 API · insp_record_inference 삭제 (태그 sync-api-last) · 테스트 비동기 경로로 이전 (18개) · 성공 로그 error 제거 · 폴링 주석 수정,완료,378c3d0
 2026-12-15,박건,Perf,10회차 5-3 리뷰 ②,Worker 동시 실행 2개 · 첫 결과 확인 0.3초 (결과 표시 1051.8 → 388.0 ms),완료,c3259c1
+2026-12-15,박건,Feat,11회차 Docker,Dockerfile 2개 · .dockerignore · compose.yaml (컨테이너 5개) · AI_SERVER_URL 환경변수 · PC DB 를 Docker DB 로 복원 · job 31 통합 검증,완료,5b8f763
